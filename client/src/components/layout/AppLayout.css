@@ -1,0 +1,126 @@
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  background-color: var(--color-bg);
+}
+
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background-color: rgba(15, 23, 42, 0.5);
+}
+
+.app-workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: var(--topbar-height);
+  padding: 0 var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.topbar-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.topbar-menu-btn:hover {
+  background-color: var(--color-surface-muted);
+}
+
+.topbar-menu-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.topbar-section {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.topbar-auth-link {
+  padding: 0.4375rem var(--space-3);
+}
+
+.app-main {
+  flex: 1;
+  padding: var(--space-6) var(--space-4) var(--space-10);
+}
+
+.app-main:focus {
+  outline: none;
+}
+
+.page-container {
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+@media (max-width: 639px) {
+  .topbar-right .pill {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .topbar {
+    padding: 0 var(--space-6);
+  }
+
+  .app-main {
+    padding: var(--space-8) var(--space-6) var(--space-12);
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-workspace {
+    padding-left: var(--sidebar-width);
+  }
+
+  .topbar-menu-btn,
+  .app-backdrop {
+    display: none;
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "cloudpulse-monitoring-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CloudPulse - Cloud Infrastructure & API Reliability Monitoring Platform (MERN)",
+  "type": "module",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,green \"npm run dev --workspace server\" \"npm run dev --workspace client\"",
+    "lint": "eslint .",
+    "test": "npm run test --workspace server && npm run test --workspace client",
+    "build": "npm run build --workspace server && npm run build --workspace client",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.15.0",
+    "concurrently": "^9.1.0",
+    "eslint": "^9.15.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^15.12.0",
+    "prettier": "^3.3.3"
+  }
+}

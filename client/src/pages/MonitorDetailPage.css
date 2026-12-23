@@ -1,0 +1,17 @@
+.monitor-detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.monitor-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+@media (min-width: 900px) {
+  .monitor-detail-grid {
+    grid-template-columns: 1fr 1.5fr;
+  }
+}

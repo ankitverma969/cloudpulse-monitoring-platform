@@ -1,0 +1,11 @@
+.incidents-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.incidents-shell-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

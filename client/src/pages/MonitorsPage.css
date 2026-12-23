@@ -1,0 +1,11 @@
+.monitors-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.monitors-shell-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

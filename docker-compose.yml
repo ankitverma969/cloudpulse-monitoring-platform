@@ -1,0 +1,11 @@
+# Optional local MongoDB convenience container for development.
+# MongoDB Atlas (via MONGODB_URI) is the primary database target.
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo_data:/data/db
+volumes:
+  mongo_data:

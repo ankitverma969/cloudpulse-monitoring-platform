@@ -13,6 +13,21 @@ vi.mock('../src/services/authService.js', () => ({
   getCurrentUserRequest: vi.fn()
 }));
 
+vi.mock('../src/services/dashboardService.js', () => ({
+  getDashboardRequest: vi.fn(async () => ({
+    overview: {
+      monitors: { total: 0, up: 0, down: 0, pending: 0, active: 0, paused: 0 },
+      checks: { total: 0, up: 0, down: 0 },
+      uptimePercentage: null,
+      avgResponseTimeMs: null
+    },
+    uptimeTrends: { bucketUnit: 'hour', points: [] },
+    responseTimeTrends: { bucketUnit: 'hour', points: [] },
+    incidentSummary: { openCount: 0, resolvedCount: 0, totalCount: 0, recentIncidents: [] },
+    recentChecks: []
+  }))
+}));
+
 function renderWithAuth(initialEntry, providerProps = {}) {
   return render(
     <AuthProvider {...providerProps}>

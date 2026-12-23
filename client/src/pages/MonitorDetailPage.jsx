@@ -169,107 +169,99 @@ export function MonitorDetailPage() {
 
   return (
     <div className="monitor-detail-page">
-      <PageHeader
-        eyebrow="Endpoint Inspection"
-        title={monitor.name}
-        description={monitor.url}
-        actions={
-          <div className="monitors-header-actions">
-            <Link to="/monitors" className="btn btn-secondary">
-              Back to Monitors
-            </Link>
-            <Link to={`/monitors/${id}/edit`} className="btn btn-secondary">
-              Edit
-            </Link>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => void handleToggleActive()}
-              disabled={isToggling}
-            >
-              {isToggling ? 'Updating...' : monitor.isActive ? 'Pause' : 'Resume'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-danger"
-              onClick={() => {
-                setDeleteError('');
-                setShowDeleteDialog(true);
-              }}
-            >
-              Delete
-            </button>
-          </div>
-        }
-      />
-
-      {actionError ? (
-        <div className="monitor-alert" role="alert">
-          {actionError}
-        </div>
-      ) : null}
-
-      <div className="monitor-detail-grid">
-        <section className="card detail-panel" aria-labelledby="monitor-status-heading">
-          <div className="detail-panel-top">
-            <h2 id="monitor-status-heading" className="detail-panel-title">
-              Current Health &amp; Last Check
-            </h2>
+      <header className="detail-header">
+        <div className="detail-header-identity">
+          <div className="detail-title-row">
+            <h1 className="detail-title">{monitor.name}</h1>
             <div className="monitor-card-badges">
               <HealthStatusBadge status={monitor.lastStatus} />
               <ActiveStateBadge isActive={monitor.isActive} />
             </div>
           </div>
+          <p className="detail-url mono-text">{monitor.url}</p>
+        </div>
 
-          <dl className="detail-kv-grid">
-            <div>
-              <dt>Last Checked</dt>
-              <dd>{formatDateTime(monitor.lastCheckAt)}</dd>
-            </div>
-            <div>
-              <dt>Response Time</dt>
-              <dd className="mono-text">{formatResponseTime(monitor.lastResponseTimeMs)}</dd>
-            </div>
-            <div>
-              <dt>Last HTTP Status</dt>
-              <dd className="mono-text">{monitor.lastStatusCode ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>Consecutive Failures</dt>
-              <dd className="mono-text">{monitor.consecutiveFailures ?? 0}</dd>
-            </div>
-          </dl>
-        </section>
+        <div className="monitors-header-actions">
+          <Link to="/monitors" className="btn btn-secondary btn-sm">
+            Back to Monitors
+          </Link>
+          <Link to={`/monitors/${id}/edit`} className="btn btn-secondary btn-sm">
+            Edit
+          </Link>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => void handleToggleActive()}
+            disabled={isToggling}
+          >
+            {isToggling ? 'Updating...' : monitor.isActive ? 'Pause' : 'Resume'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger btn-sm"
+            onClick={() => {
+              setDeleteError('');
+              setShowDeleteDialog(true);
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      </header>
 
-        <section className="card detail-panel" aria-labelledby="monitor-config-heading">
-          <h2 id="monitor-config-heading" className="detail-panel-title">
-            Configuration
-          </h2>
+      {actionError ? (
+        <div className="alert alert-danger" role="alert">
+          {actionError}
+        </div>
+      ) : null}
 
-          <dl className="detail-kv-grid">
-            <div>
-              <dt>HTTP Method</dt>
-              <dd className="mono-text">{monitor.method || 'GET'}</dd>
-            </div>
-            <div>
-              <dt>Interval</dt>
-              <dd>Every {monitor.intervalMinutes || 5} minutes</dd>
-            </div>
-            <div>
-              <dt>Timeout</dt>
-              <dd className="mono-text">{monitor.timeoutMs || 10000} ms</dd>
-            </div>
-            <div>
-              <dt>Expected Statuses</dt>
-              <dd className="mono-text">
-                {Array.isArray(monitor.expectedStatusCodes)
-                  ? monitor.expectedStatusCodes.join(', ')
-                  : '200'}
-              </dd>
-            </div>
-          </dl>
-        </section>
-      </div>
+      <section className="card detail-telemetry-strip" aria-label="Current health metrics">
+        <div className="detail-telemetry-cell">
+          <p className="detail-telemetry-label">Last Checked</p>
+          <p className="detail-telemetry-value">{formatDateTime(monitor.lastCheckAt)}</p>
+        </div>
+        <div className="detail-telemetry-cell">
+          <p className="detail-telemetry-label">Response Time</p>
+          <p className="detail-telemetry-value mono-text">
+            {formatResponseTime(monitor.lastResponseTimeMs)}
+          </p>
+        </div>
+        <div className="detail-telemetry-cell">
+          <p className="detail-telemetry-label">Last HTTP Status</p>
+          <p className="detail-telemetry-value mono-text">{monitor.lastStatusCode ?? '—'}</p>
+        </div>
+        <div className="detail-telemetry-cell">
+          <p className="detail-telemetry-label">Consecutive Failures</p>
+          <p
+            className={`detail-telemetry-value mono-text ${(monitor.consecutiveFailures ?? 0) > 0 ? 'detail-telemetry-alert' : ''}`}
+          >
+            {monitor.consecutiveFailures ?? 0}
+          </p>
+        </div>
+      </section>
+
+      <section className="card detail-config-bar" aria-label="Monitor configuration">
+        <div className="detail-config-item">
+          <span className="detail-config-label">Method</span>
+          <span className="detail-config-value mono-text">{monitor.method || 'GET'}</span>
+        </div>
+        <div className="detail-config-item">
+          <span className="detail-config-label">Interval</span>
+          <span className="detail-config-value">Every {monitor.intervalMinutes || 5} minutes</span>
+        </div>
+        <div className="detail-config-item">
+          <span className="detail-config-label">Timeout</span>
+          <span className="detail-config-value mono-text">{monitor.timeoutMs || 10000} ms</span>
+        </div>
+        <div className="detail-config-item">
+          <span className="detail-config-label">Expected Statuses</span>
+          <span className="detail-config-value mono-text">
+            {Array.isArray(monitor.expectedStatusCodes)
+              ? monitor.expectedStatusCodes.join(', ')
+              : '200'}
+          </span>
+        </div>
+      </section>
 
       <section className="card detail-panel" aria-labelledby="check-history-heading">
         <div className="detail-panel-top">

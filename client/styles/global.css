@@ -213,6 +213,17 @@ button {
   background-color: #991b1b;
 }
 
+.btn-danger-subtle {
+  background-color: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger);
+}
+
+.btn-danger-subtle:hover:not(:disabled) {
+  background-color: #fee2e2;
+  border-color: #fca5a5;
+}
+
 .btn:disabled {
   opacity: 0.58;
   cursor: not-allowed;

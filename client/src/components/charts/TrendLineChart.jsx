@@ -2,7 +2,7 @@ import { useId } from 'react';
 import './TrendCharts.css';
 
 const CHART_WIDTH = 600;
-const CHART_HEIGHT = 190;
+const CHART_HEIGHT = 164;
 const PAD_LEFT = 52;
 const PAD_RIGHT = 18;
 const PAD_TOP = 18;

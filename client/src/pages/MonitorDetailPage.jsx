@@ -198,7 +198,7 @@ export function MonitorDetailPage() {
           </button>
           <button
             type="button"
-            className="btn btn-danger btn-sm"
+            className="btn btn-danger-subtle btn-sm"
             onClick={() => {
               setDeleteError('');
               setShowDeleteDialog(true);
@@ -277,7 +277,7 @@ export function MonitorDetailPage() {
             </label>
             <select
               id="history-status-filter"
-              className="monitor-input"
+              className="monitor-input detail-filter-select"
               value={statusFilter}
               onChange={(event) => {
                 setChecksPage(1);

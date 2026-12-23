@@ -1,12 +1,12 @@
-import { useId } from 'react';
+import { memo, useId, useState } from 'react';
 import './TrendCharts.css';
 
 const CHART_WIDTH = 600;
 const CHART_HEIGHT = 164;
 const PAD_LEFT = 52;
 const PAD_RIGHT = 18;
-const PAD_TOP = 18;
-const PAD_BOTTOM = 34;
+const PAD_TOP = 16;
+const PAD_BOTTOM = 28;
 
 function formatShortTimestamp(iso, bucketUnit) {
   const date = new Date(iso);
@@ -32,7 +32,7 @@ function formatValue(value, unit) {
   return unit === '%' ? `${num.toFixed(1).replace(/\.0$/, '')}%` : `${Math.round(num)} ms`;
 }
 
-export function TrendLineChart({
+export const TrendLineChart = memo(function TrendLineChart({
   title,
   subtitle,
   points = [],
@@ -46,6 +46,8 @@ export function TrendLineChart({
   const headingId = useId();
   const titleId = useId();
   const descId = useId();
+  const gradientId = useId();
+  const [hoveredPoint, setHoveredPoint] = useState(null);
 
   const validPoints = points.filter(
     (p) => p.value !== null && p.value !== undefined && !Number.isNaN(Number(p.value))
@@ -53,6 +55,7 @@ export function TrendLineChart({
 
   const plotWidth = CHART_WIDTH - PAD_LEFT - PAD_RIGHT;
   const plotHeight = CHART_HEIGHT - PAD_TOP - PAD_BOTTOM;
+  const baselineY = PAD_TOP + plotHeight;
 
   const minY = fixedMinY !== null ? fixedMinY : 0;
   const rawMax =
@@ -77,7 +80,6 @@ export function TrendLineChart({
     return PAD_TOP + plotHeight - ratio * plotHeight;
   };
 
-  // Build contiguous segments across non-null points so null gaps never draw false lines
   const segments = [];
   let currentSegment = [];
   points.forEach((point, index) => {
@@ -111,6 +113,11 @@ export function TrendLineChart({
           : [0, Math.floor((points.length - 1) / 2), points.length - 1];
 
   const latestValid = validPoints.length > 0 ? validPoints[validPoints.length - 1] : null;
+  const avgValid =
+    validPoints.length > 0
+      ? validPoints.reduce((sum, p) => sum + Number(p.value), 0) / validPoints.length
+      : null;
+  const allPlottedPoints = segments.flat();
 
   return (
     <section className="card trend-chart-card" aria-labelledby={headingId}>
@@ -121,9 +128,18 @@ export function TrendLineChart({
           </h2>
           {subtitle ? <p className="trend-chart-subtitle">{subtitle}</p> : null}
         </div>
-        <span className="pill pill-neutral mono-text">
-          {latestValid ? `Latest: ${formatValue(latestValid.value, unit)}` : 'No data'}
-        </span>
+        <div className="trend-chart-pills">
+          {avgValid !== null ? (
+            <span className="pill pill-neutral mono-text">Avg: {formatValue(avgValid, unit)}</span>
+          ) : null}
+          <span className="pill pill-neutral mono-text">
+            {hoveredPoint
+              ? `${formatShortTimestamp(hoveredPoint.timestamp, bucketUnit)}: ${formatValue(hoveredPoint.value, unit)}`
+              : latestValid
+                ? `Latest: ${formatValue(latestValid.value, unit)}`
+                : 'No data'}
+          </span>
+        </div>
       </div>
 
       {validPoints.length === 0 ? (
@@ -138,6 +154,13 @@ export function TrendLineChart({
             role="img"
             aria-labelledby={`${titleId} ${descId}`}
           >
+            <defs>
+              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={strokeColor} stopOpacity="0.18" />
+                <stop offset="100%" stopColor={strokeColor} stopOpacity="0.01" />
+              </linearGradient>
+            </defs>
+
             <title id={titleId}>{title}</title>
             <desc id={descId}>
               {`${title} showing ${validPoints.length} recorded data points out of ${points.length} buckets. Latest value: ${formatValue(latestValid?.value, unit)}.`}
@@ -170,7 +193,7 @@ export function TrendLineChart({
               <text
                 key={idx}
                 x={mapX(idx)}
-                y={CHART_HEIGHT - 10}
+                y={CHART_HEIGHT - 8}
                 textAnchor={idx === 0 ? 'start' : idx === points.length - 1 ? 'end' : 'middle'}
                 className="trend-axis-label mono-text"
               >
@@ -182,40 +205,58 @@ export function TrendLineChart({
               if (seg.length < 2) {
                 return null;
               }
+              const polygonPoints = [
+                `${seg[0].x.toFixed(1)},${baselineY.toFixed(1)}`,
+                ...seg.map((pt) => `${pt.x.toFixed(1)},${pt.y.toFixed(1)}`),
+                `${seg[seg.length - 1].x.toFixed(1)},${baselineY.toFixed(1)}`
+              ].join(' ');
               const pathData = seg
                 .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
                 .join(' ');
               return (
-                <path
-                  key={segIdx}
-                  d={pathData}
-                  fill="none"
-                  stroke={strokeColor}
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+                <g key={segIdx}>
+                  <polygon points={polygonPoints} fill={`url(#${gradientId})`} />
+                  <path
+                    d={pathData}
+                    fill="none"
+                    stroke={strokeColor}
+                    strokeWidth="2.25"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </g>
               );
             })}
 
-            {segments.flat().map((pt, ptIdx) => (
-              <circle
-                key={ptIdx}
-                cx={pt.x}
-                cy={pt.y}
-                r="3.5"
-                fill={strokeColor}
-                stroke="#ffffff"
-                strokeWidth="1.5"
-              >
-                <title>
-                  {`${formatShortTimestamp(pt.timestamp, bucketUnit)}: ${formatValue(pt.value, unit)}`}
-                </title>
-              </circle>
-            ))}
+            {allPlottedPoints.map((pt, ptIdx) => {
+              const isSelected =
+                hoveredPoint?.timestamp === pt.timestamp ||
+                (allPlottedPoints.length === 1 && ptIdx === 0);
+              return (
+                <circle
+                  key={ptIdx}
+                  cx={pt.x}
+                  cy={pt.y}
+                  r={isSelected ? '4.5' : '3'}
+                  fill={strokeColor}
+                  stroke="#ffffff"
+                  strokeWidth="1.5"
+                  className={isSelected ? 'trend-point-active' : 'trend-point'}
+                  tabIndex={0}
+                  onMouseEnter={() => setHoveredPoint(pt)}
+                  onMouseLeave={() => setHoveredPoint(null)}
+                  onFocus={() => setHoveredPoint(pt)}
+                  onBlur={() => setHoveredPoint(null)}
+                >
+                  <title>
+                    {`${formatShortTimestamp(pt.timestamp, bucketUnit)}: ${formatValue(pt.value, unit)}`}
+                  </title>
+                </circle>
+              );
+            })}
           </svg>
         </div>
       )}
     </section>
   );
-}
+});

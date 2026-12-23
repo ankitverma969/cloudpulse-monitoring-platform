@@ -25,6 +25,17 @@
   margin-top: 2px;
 }
 
+.trend-chart-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.trend-point-group circle:focus-visible {
+  outline: none;
+}
+
 .trend-chart-svg-wrap {
   width: 100%;
   overflow: hidden;

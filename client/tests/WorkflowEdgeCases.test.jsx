@@ -20,7 +20,8 @@ vi.mock('../src/services/monitorService.js', () => ({
 }));
 
 vi.mock('../src/services/dashboardService.js', () => ({
-  getDashboardRequest: vi.fn()
+  getDashboardRequest: vi.fn(),
+  listRecentChecksRequest: vi.fn()
 }));
 
 vi.mock('../src/services/incidentService.js', () => ({

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TrendLineChart } from '../components/charts/TrendLineChart.jsx';
 import { HealthStatusBadge } from '../components/monitors/MonitorStatusBadges.jsx';
 import { extractApiErrorMessage } from '../services/apiClient.js';
-import { getDashboardRequest } from '../services/dashboardService.js';
+import { getDashboardRequest, listRecentChecksRequest } from '../services/dashboardService.js';
+import { listIncidentsRequest } from '../services/incidentService.js';
 import {
   formatDateTime,
   formatDuration,
@@ -11,6 +12,8 @@ import {
   formatResponseTime
 } from '../utils/formatters.js';
 import './DashboardPage.css';
+
+const FEED_PAGE_LIMIT = 5;
 
 const RANGE_OPTIONS = [
   { value: '24h', label: '24h' },
@@ -50,13 +53,50 @@ export function DashboardPage() {
   const [loadError, setLoadError] = useState('');
   const [refreshCounter, setRefreshCounter] = useState(0);
 
+  // Independent lightweight pagination state for Recent Incidents and Latest Checks
+  const [incidentsPage, setIncidentsPage] = useState(1);
+  const [incidentsFeed, setIncidentsFeed] = useState(null);
+  const [isIncidentsLoading, setIsIncidentsLoading] = useState(false);
+
+  const [checksPage, setChecksPage] = useState(1);
+  const [checksFeed, setChecksFeed] = useState(null);
+  const [isChecksLoading, setIsChecksLoading] = useState(false);
+
   useEffect(() => {
     let active = true;
-    getDashboardRequest({ range })
+    getDashboardRequest({
+      range,
+      recentIncidentsLimit: FEED_PAGE_LIMIT,
+      recentChecksLimit: FEED_PAGE_LIMIT
+    })
       .then((data) => {
         if (active) {
           setDashboard(data);
           setLoadError('');
+          setIncidentsPage(1);
+          setChecksPage(1);
+          setIncidentsFeed({
+            items: data?.incidentSummary?.recentIncidents || [],
+            pagination: {
+              page: 1,
+              limit: FEED_PAGE_LIMIT,
+              total: data?.incidentSummary?.totalCount ?? 0,
+              totalPages: Math.ceil((data?.incidentSummary?.totalCount ?? 0) / FEED_PAGE_LIMIT),
+              hasPrevPage: false,
+              hasNextPage: (data?.incidentSummary?.totalCount ?? 0) > FEED_PAGE_LIMIT
+            }
+          });
+          setChecksFeed({
+            items: data?.recentChecks || [],
+            pagination: data?.recentChecksPagination || {
+              page: 1,
+              limit: FEED_PAGE_LIMIT,
+              total: (data?.recentChecks || []).length,
+              totalPages: 1,
+              hasPrevPage: false,
+              hasNextPage: false
+            }
+          });
         }
       })
       .catch((error) => {
@@ -90,6 +130,44 @@ export function DashboardPage() {
     setRefreshCounter((c) => c + 1);
   }
 
+  async function handleIncidentsPageChange(nextPage) {
+    if (isIncidentsLoading || nextPage < 1) {
+      return;
+    }
+    setIsIncidentsLoading(true);
+    try {
+      const data = await listIncidentsRequest({ page: nextPage, limit: FEED_PAGE_LIMIT });
+      setIncidentsPage(nextPage);
+      setIncidentsFeed({
+        items: data.incidents || [],
+        pagination: data.pagination || null
+      });
+    } catch (error) {
+      setLoadError(extractApiErrorMessage(error, 'Unable to load incidents page.'));
+    } finally {
+      setIsIncidentsLoading(false);
+    }
+  }
+
+  async function handleChecksPageChange(nextPage) {
+    if (isChecksLoading || nextPage < 1) {
+      return;
+    }
+    setIsChecksLoading(true);
+    try {
+      const data = await listRecentChecksRequest({ page: nextPage, limit: FEED_PAGE_LIMIT });
+      setChecksPage(nextPage);
+      setChecksFeed({
+        items: data.checks || [],
+        pagination: data.pagination || null
+      });
+    } catch (error) {
+      setLoadError(extractApiErrorMessage(error, 'Unable to load check activity page.'));
+    } finally {
+      setIsChecksLoading(false);
+    }
+  }
+
   const overview = dashboard?.overview;
   const monitors = overview?.monitors || {
     total: 0,
@@ -105,18 +183,30 @@ export function DashboardPage() {
     totalCount: 0,
     recentIncidents: []
   };
-  const recentChecks = dashboard?.recentChecks || [];
+  const recentIncidents = incidentsFeed?.items ?? incidentSummary.recentIncidents;
+  const incidentsPagination = incidentsFeed?.pagination;
+  const recentChecks = checksFeed?.items ?? (dashboard?.recentChecks || []);
+  const checksPagination = checksFeed?.pagination;
+
   const posture = getPostureSummary(monitors, incidentSummary.openCount);
 
-  const uptimePoints = (dashboard?.uptimeTrends?.points || []).map((pt) => ({
-    timestamp: pt.timestamp,
-    value: pt.uptimePercentage
-  }));
+  const uptimePoints = useMemo(
+    () =>
+      (dashboard?.uptimeTrends?.points || []).map((pt) => ({
+        timestamp: pt.timestamp,
+        value: pt.uptimePercentage
+      })),
+    [dashboard?.uptimeTrends?.points]
+  );
 
-  const responseTimePoints = (dashboard?.responseTimeTrends?.points || []).map((pt) => ({
-    timestamp: pt.timestamp,
-    value: pt.avgResponseTimeMs
-  }));
+  const responseTimePoints = useMemo(
+    () =>
+      (dashboard?.responseTimeTrends?.points || []).map((pt) => ({
+        timestamp: pt.timestamp,
+        value: pt.avgResponseTimeMs
+      })),
+    [dashboard?.responseTimeTrends?.points]
+  );
 
   return (
     <div className="dashboard-page">
@@ -273,11 +363,11 @@ export function DashboardPage() {
                     </Link>
                   </div>
 
-                  {incidentSummary.recentIncidents.length === 0 ? (
+                  {recentIncidents.length === 0 ? (
                     <p className="feed-empty-text">No incidents recorded.</p>
                   ) : (
                     <ul className="feed-list">
-                      {incidentSummary.recentIncidents.map((inc) => (
+                      {recentIncidents.map((inc) => (
                         <li key={inc.id} className="feed-row">
                           <div className="feed-row-main">
                             <Link to={`/incidents/${inc.id}`} className="feed-row-title">
@@ -297,6 +387,30 @@ export function DashboardPage() {
                       ))}
                     </ul>
                   )}
+
+                  {incidentsPagination && incidentsPagination.totalPages > 1 ? (
+                    <div className="feed-pagination">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={!incidentsPagination.hasPrevPage || isIncidentsLoading}
+                        onClick={() => void handleIncidentsPageChange(incidentsPage - 1)}
+                      >
+                        Prev
+                      </button>
+                      <span className="feed-page-label mono-text">
+                        {incidentsPagination.page} / {incidentsPagination.totalPages}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={!incidentsPagination.hasNextPage || isIncidentsLoading}
+                        onClick={() => void handleIncidentsPageChange(incidentsPage + 1)}
+                      >
+                        Next
+                      </button>
+                    </div>
+                  ) : null}
                 </section>
 
                 <section className="card feed-panel" aria-labelledby="recent-checks-heading">
@@ -331,6 +445,30 @@ export function DashboardPage() {
                       ))}
                     </ul>
                   )}
+
+                  {checksPagination && checksPagination.totalPages > 1 ? (
+                    <div className="feed-pagination">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={!checksPagination.hasPrevPage || isChecksLoading}
+                        onClick={() => void handleChecksPageChange(checksPage - 1)}
+                      >
+                        Prev
+                      </button>
+                      <span className="feed-page-label mono-text">
+                        {checksPagination.page} / {checksPagination.totalPages}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={!checksPagination.hasNextPage || isChecksLoading}
+                        onClick={() => void handleChecksPageChange(checksPage + 1)}
+                      >
+                        Next
+                      </button>
+                    </div>
+                  ) : null}
                 </section>
               </aside>
             </div>

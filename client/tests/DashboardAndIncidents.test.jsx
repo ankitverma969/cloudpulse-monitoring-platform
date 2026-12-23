@@ -9,7 +9,8 @@ import * as dashboardService from '../src/services/dashboardService.js';
 import * as incidentService from '../src/services/incidentService.js';
 
 vi.mock('../src/services/dashboardService.js', () => ({
-  getDashboardRequest: vi.fn()
+  getDashboardRequest: vi.fn(),
+  listRecentChecksRequest: vi.fn()
 }));
 
 vi.mock('../src/services/incidentService.js', () => ({
@@ -149,7 +150,11 @@ describe('Dashboard, Native SVG Charts & Incident Pages', () => {
     expect(screen.getByRole('img', { name: /Response Time Trend/ })).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: '7d' }));
-    expect(dashboardService.getDashboardRequest).toHaveBeenLastCalledWith({ range: '7d' });
+    expect(dashboardService.getDashboardRequest).toHaveBeenLastCalledWith({
+      range: '7d',
+      recentIncidentsLimit: 5,
+      recentChecksLimit: 5
+    });
     expect(await screen.findByText('99%')).toBeVisible();
   });
 
@@ -289,5 +294,110 @@ describe('Dashboard, Native SVG Charts & Incident Pages', () => {
       await screen.findByRole('heading', { level: 1, name: 'Incident Unavailable' })
     ).toBeVisible();
     expect(screen.getByRole('alert')).toHaveTextContent('Incident not found');
+  });
+
+  it('paginates Recent Incidents and Latest Checks on dashboard independently without refetching analytics', async () => {
+    const user = userEvent.setup();
+    dashboardService.getDashboardRequest.mockResolvedValueOnce({
+      overview: {
+        monitors: { total: 1, up: 1, down: 0, pending: 0, active: 1, paused: 0 },
+        checks: { total: 8, up: 8, down: 0 },
+        uptimePercentage: 100,
+        avgResponseTimeMs: 110
+      },
+      uptimeTrends: {
+        bucketUnit: 'hour',
+        points: [{ timestamp: '2026-12-23T12:00:00.000Z', uptimePercentage: 100 }]
+      },
+      responseTimeTrends: {
+        bucketUnit: 'hour',
+        points: [{ timestamp: '2026-12-23T12:00:00.000Z', avgResponseTimeMs: 110 }]
+      },
+      incidentSummary: {
+        openCount: 0,
+        resolvedCount: 6,
+        totalCount: 6,
+        recentIncidents: [
+          {
+            id: 'inc-p1',
+            monitor: { id: 'm1', name: 'Incident Page 1' },
+            status: 'RESOLVED',
+            startedAt: '2026-12-23T10:00:00.000Z',
+            durationMs: 60000
+          }
+        ]
+      },
+      recentChecks: [
+        {
+          id: 'chk-p1',
+          monitor: { id: 'm1', name: 'Check Page 1' },
+          status: 'UP',
+          responseTimeMs: 110,
+          checkedAt: '2026-12-23T12:00:00.000Z'
+        }
+      ],
+      recentChecksPagination: {
+        page: 1,
+        limit: 5,
+        total: 8,
+        totalPages: 2,
+        hasPrevPage: false,
+        hasNextPage: true
+      }
+    });
+
+    incidentService.listIncidentsRequest.mockResolvedValueOnce({
+      incidents: [
+        {
+          id: 'inc-p2',
+          monitor: { id: 'm1', name: 'Incident Page 2' },
+          status: 'RESOLVED',
+          startedAt: '2026-12-23T08:00:00.000Z',
+          durationMs: 120000
+        }
+      ],
+      pagination: {
+        page: 2,
+        limit: 5,
+        total: 6,
+        totalPages: 2,
+        hasPrevPage: true,
+        hasNextPage: false
+      }
+    });
+
+    dashboardService.listRecentChecksRequest.mockResolvedValueOnce({
+      checks: [
+        {
+          id: 'chk-p2',
+          monitor: { id: 'm1', name: 'Check Page 2' },
+          status: 'UP',
+          responseTimeMs: 130,
+          checkedAt: '2026-12-23T11:30:00.000Z'
+        }
+      ],
+      pagination: {
+        page: 2,
+        limit: 5,
+        total: 8,
+        totalPages: 2,
+        hasPrevPage: true,
+        hasNextPage: false
+      }
+    });
+
+    renderRoute('/dashboard');
+    expect(await screen.findByText('Incident Page 1')).toBeVisible();
+    expect(screen.getByText('Check Page 1')).toBeVisible();
+
+    const nextButtons = screen.getAllByRole('button', { name: 'Next' });
+    await user.click(nextButtons[0]);
+    expect(incidentService.listIncidentsRequest).toHaveBeenCalledWith({ page: 2, limit: 5 });
+    expect(await screen.findByText('Incident Page 2')).toBeVisible();
+
+    await user.click(nextButtons[1]);
+    expect(dashboardService.listRecentChecksRequest).toHaveBeenCalledWith({ page: 2, limit: 5 });
+    expect(await screen.findByText('Check Page 2')).toBeVisible();
+    expect(dashboardService.getDashboardRequest).toHaveBeenCalledTimes(1);
   });
 });

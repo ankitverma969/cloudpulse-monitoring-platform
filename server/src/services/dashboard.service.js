@@ -33,7 +33,7 @@ export async function getDashboardData(userId, query = {}) {
       listCheckHistory(userId, {
         monitorId: query.monitorId,
         page: 1,
-        limit: query.recentChecksLimit ?? 10
+        limit: query.recentChecksLimit ?? 5
       })
     ]);
 
@@ -42,6 +42,7 @@ export async function getDashboardData(userId, query = {}) {
     uptimeTrends,
     responseTimeTrends,
     incidentSummary,
-    recentChecks: recentHistory.checks
+    recentChecks: recentHistory.checks,
+    recentChecksPagination: recentHistory.pagination
   };
 }

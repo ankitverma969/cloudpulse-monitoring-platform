@@ -915,3 +915,35 @@
 - **Mocked network boundaries:** Frontend Vitest + RTL suites mock service modules / Axios adapters rather than running a real browser (Cypress/Playwright) against a live Express + MongoDB server.
 - **Remaining tasks:** Tasks **18–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
 - **Exact next recommended task:** **Task 18** — `README, API.md, ARCHITECTURE.md, SECURITY.md, deployment notes` (Plan **Phase 8**).
+
+---
+
+## Task 18 Session — Project Documentation (Plan Phase 8)
+
+### 1. Task Implemented
+
+- **Task 18:** `README, API.md, ARCHITECTURE.md, SECURITY.md, deployment notes` (Plan **Phase 8**).
+
+### 2. Files Created and Modified
+
+- **Created:**
+  - `docs/API.md`: Complete REST API reference covering `/api/health`, `/api/auth/*`, `/api/monitors/*`, `/api/dashboard`, `/api/checks`, and `/api/incidents/*`.
+  - `docs/ARCHITECTURE.md`: Frontend/backend architecture, Mermaid flow diagram, folder responsibilities, auth/check/scheduler/incident lifecycles, and MongoDB indexes/30-day TTL retention.
+  - `docs/SECURITY.md`: Authentication, JWT/cookie rotation, CSRF protection, rate limiting, Zod validation, SSRF protection pipeline, secrets validation, and residual risks.
+- **Modified:**
+  - `README.md`: Comprehensive project overview, workspace scripts, setup, `.env.example` configuration, MongoDB Atlas + optional `docker-compose.yml`, deployment/operational notes, honest screenshots/demo status, and transparent Code0 vs. Antigravity attribution.
+  - `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md`: Marked Task 18 complete (`[x]`).
+  - `docs/implementation-report.md`: Appended Task 18 documentation.
+
+### 3. Tests Executed and Actual Results
+
+- `npm test`: **Passed** (`111` server + `34` client = `145` tests passed).
+- `npm run lint`: **Passed**.
+- `npm run format:check`: **Passed**.
+- `npm run build`: **Passed** (server ESM syntax checks + client `vite build`).
+
+### 4. Known Limitations & Next Recommended Task
+
+- **Documentation-only task:** No production code was modified; screenshots and live deployment URLs remain pending.
+- **Remaining tasks:** Task **19** (`GitHub Actions CI (lint, test, build — no typecheck)`) in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remains `[ ]` pending.
+- **Exact next recommended task:** **Task 19** — `GitHub Actions CI (lint, test, build — no typecheck)` (Plan **Phase 8**).

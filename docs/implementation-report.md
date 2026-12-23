@@ -804,3 +804,43 @@
 - **Visual inspection:** Automated Vitest + RTL tests verified DOM behavior and accessibility attributes; live browser visual inspection at desktop/mobile viewports was not performed in this session.
 - **Remaining tasks:** Tasks **15–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
 - **Exact next recommended task:** **Task 15** — `Monitor pages (list, create/edit, detail)` (Plan **Phase 7**).
+
+---
+
+## Task 15 Session — Monitor Management UI (Plan Phase 7)
+
+### 1. Task Implemented
+
+- **Task 15:** `Monitor pages (list, create/edit, detail)` (Plan **Phase 7**).
+
+### 2. Files Created and Modified
+
+- **Created:**
+  - `client/src/services/monitorService.js`: Reusable API client functions for monitor CRUD, pause/resume, and paginated monitor check history (`/api/monitors`, `/api/monitors/:id/checks`).
+  - `client/src/utils/formatters.js`: `getMonitorId`, `formatDateTime`, `formatResponseTime`.
+  - `client/src/components/monitors/MonitorStatusBadges.jsx`: Distinct `HealthStatusBadge` (`UP`/`DOWN`/`Pending`) and `ActiveStateBadge` (`Active`/`Paused`).
+  - `client/src/components/monitors/DeleteMonitorDialog.jsx`: Accessible confirmation modal with `Escape` key support and error display.
+  - `client/src/components/monitors/MonitorForm.jsx` & `MonitorForm.css`: Shared controlled form for create and edit modes with schema-aligned validation, blocked-header security checks (`Authorization`, `Cookie`, `Host`, `Proxy-Authorization`), and duplicate-submission protection.
+  - `client/src/pages/MonitorFormPage.jsx`: Route container handling `/monitors/new` and `/monitors/:id/edit`.
+  - `client/tests/MonitorPages.test.jsx`: `6` Vitest + RTL tests covering protected routes, loading/empty/error/retry states, pause/resume & delete confirmation, create validation & submission, edit pre-fill & update, and detail check-history pagination + not-found handling.
+- **Modified:**
+  - `client/styles/global.css`: Added semantic status pill (`.pill-success`, `.pill-warning`, `.pill-danger`) and `.btn-danger` tokens.
+  - `client/src/App.jsx`: Added protected routes `/monitors/new` and `/monitors/:id/edit`.
+  - `client/src/pages/MonitorsPage.jsx` & `MonitorsPage.css`: Responsive monitor inventory with search, status/active filters, pagination, pause/resume, and delete modal.
+  - `client/src/pages/MonitorDetailPage.jsx` & `MonitorDetailPage.css`: Monitor configuration, last check summary, edit/pause/resume/delete controls, and paginated check history table.
+  - `client/tests/AppRouting.test.jsx`: Updated routing test to mock `monitorService`.
+  - `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` & `docs/implementation-report.md`.
+
+### 3. Tests Executed and Actual Results
+
+- `npm run test --workspace client`: **Passed** (`5` files, `22` tests passed).
+- `npm test`: **Passed** (`111` server + `22` client = `133` tests passed).
+- `npm run lint`: **Passed**.
+- `npm run format:check`: **Passed**.
+- `npm run build`: **Passed** (server ESM syntax checks + client `vite build`).
+
+### 4. Known Limitations & Next Recommended Task
+
+- **Mocked API boundary in UI tests:** Automated UI tests mock `monitorService.js` and do not run live browser sessions against a running Express + MongoDB backend.
+- **Remaining tasks:** Tasks **16–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
+- **Exact next recommended task:** **Task 16** — `Dashboard page with SVG charts + incident pages` (Plan **Phase 7**).

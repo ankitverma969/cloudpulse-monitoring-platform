@@ -1,9 +1,21 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AppRoutes } from '../src/App.jsx';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
+import * as monitorService from '../src/services/monitorService.js';
+
+vi.mock('../src/services/monitorService.js', () => ({
+  listMonitorsRequest: vi.fn(),
+  getMonitorRequest: vi.fn(),
+  createMonitorRequest: vi.fn(),
+  updateMonitorRequest: vi.fn(),
+  pauseMonitorRequest: vi.fn(),
+  resumeMonitorRequest: vi.fn(),
+  deleteMonitorRequest: vi.fn(),
+  listMonitorChecksRequest: vi.fn()
+}));
 
 const TEST_USER = { id: 'u1', name: 'Test User', email: 'test@example.com' };
 
@@ -18,6 +30,45 @@ function renderAtRoute(initialEntry, initialUser = TEST_USER) {
 }
 
 describe('CloudPulse App Routing Shell', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    monitorService.listMonitorsRequest.mockResolvedValue({
+      monitors: [
+        {
+          _id: 'sample-monitor',
+          name: 'Sample API',
+          url: 'https://api.example.com',
+          isActive: true
+        }
+      ],
+      pagination: {
+        page: 1,
+        limit: 12,
+        total: 1,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPrevPage: false
+      }
+    });
+    monitorService.getMonitorRequest.mockResolvedValue({
+      _id: 'mon-42',
+      name: 'Monitor mon-42',
+      url: 'https://mon42.example.com',
+      isActive: true
+    });
+    monitorService.listMonitorChecksRequest.mockResolvedValue({
+      checks: [],
+      pagination: {
+        page: 1,
+        limit: 10,
+        total: 0,
+        totalPages: 0,
+        hasNextPage: false,
+        hasPrevPage: false
+      }
+    });
+  });
+
   it('redirects root "/" to "/dashboard" and shows primary navigation', () => {
     renderAtRoute('/');
 
@@ -34,22 +85,20 @@ describe('CloudPulse App Routing Shell', () => {
     renderAtRoute('/dashboard');
 
     await user.click(screen.getByRole('link', { name: 'Monitors' }));
-    expect(screen.getByRole('heading', { level: 1, name: 'Monitors' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Monitors' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Monitors' })).toHaveAttribute('aria-current', 'page');
 
-    await user.click(screen.getByRole('link', { name: 'Preview Monitor Detail' }));
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Monitor: sample-monitor' })
-    ).toBeVisible();
+    await user.click(await screen.findByRole('link', { name: 'Sample API' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Monitor mon-42' })).toBeVisible();
 
     await user.click(screen.getByRole('link', { name: 'Incidents' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Incidents' })).toBeVisible();
   });
 
-  it('resolves dynamic monitor route parameters', () => {
+  it('resolves dynamic monitor route parameters', async () => {
     renderAtRoute('/monitors/mon-42');
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Monitor: mon-42' })).toBeVisible();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Monitor mon-42' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Back to Monitors' })).toHaveAttribute(
       'href',
       '/monitors'

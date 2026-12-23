@@ -7,6 +7,7 @@ import { DashboardPage } from './pages/DashboardPage.jsx';
 import { IncidentsPage } from './pages/IncidentsPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { MonitorDetailPage } from './pages/MonitorDetailPage.jsx';
+import { MonitorFormPage } from './pages/MonitorFormPage.jsx';
 import { MonitorsPage } from './pages/MonitorsPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
@@ -20,6 +21,8 @@ export function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/monitors" element={<MonitorsPage />} />
+          <Route path="/monitors/new" element={<MonitorFormPage />} />
+          <Route path="/monitors/:id/edit" element={<MonitorFormPage />} />
           <Route path="/monitors/:id" element={<MonitorDetailPage />} />
           <Route path="/incidents" element={<IncidentsPage />} />
           <Route path="*" element={<NotFoundPage />} />

@@ -588,3 +588,45 @@
 - **Scheduler deferred:** Periodic scheduled execution (`node-cron`) belongs to **Task 10**.
 - **Remaining tasks:** Tasks **10–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
 - **Exact next recommended task:** **Task 10** — `node-cron scheduler with per-monitor lock, startup, graceful shutdown` (Plan **Phase 5**).
+
+---
+
+## Task 10 Session — Monitoring Scheduler, Per-Monitor Lock, Startup & Graceful Shutdown (Plan Phase 5)
+
+### 1. Task Implemented
+
+- **Task 10:** `node-cron scheduler with per-monitor lock, startup, graceful shutdown` (Plan **Phase 5**).
+
+### 2. Files Created and Modified
+
+- **Created:**
+  - `server/src/jobs/monitor.scheduler.js`: `createMonitorScheduler(options)`, `isMonitorDue(monitor, now)`, and singleton `monitorScheduler` using `node-cron` (`* * * * *`).
+  - `server/tests/unit/monitor.scheduler.test.js`: `7` tests covering idempotent start/stop, `intervalMinutes` eligibility, bounded keyset-paginated batch discovery, tick & per-monitor overlap prevention, error isolation & DB error safety, mid-tick paused/deleted monitor skipping, and graceful shutdown + `createServerLifecycle` ordering.
+- **Removed:**
+  - `server/src/jobs/.gitkeep` (replaced by concrete scheduler module).
+- **Modified:**
+  - `server/package.json` & `package-lock.json`: Added `node-cron` (`^4.6.0`).
+  - `server/src/server.js`: Extracted `createServerLifecycle()` (auto-executed only when run directly), starting `monitorScheduler.start()` strictly after `connectDatabase()` and HTTP server bind, and stopping `monitorScheduler.stop({ waitForInFlight: true, timeoutMs: SHUTDOWN_TIMEOUT_MS })` before `disconnectDatabase()` on `SIGTERM`/`SIGINT`/fatal errors.
+  - `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md`: Marked Task 10 complete (`[x]`).
+  - `docs/implementation-report.md`: Appended Task 10 documentation.
+
+### 3. Scheduler Design & Deployment Limitations
+
+- **1-minute `node-cron` master tick + bounded keyset batches:** Runs `* * * * *` and queries `{ isActive: true, _id: { $gt: lastId } }` in bounded batches (`DEFAULT_BATCH_SIZE = 100`) sorted by `_id`, evaluating `isMonitorDue(monitor, now)` against each monitor's `intervalMinutes` (with up to `10s` jitter tolerance, capped at `10%` of interval) and running due checks with bounded concurrency (`DEFAULT_CHECK_CONCURRENCY = 10`) via `executeMonitorCheck()`.
+- **Overlap & error isolation:** `isTickRunning` prevents overlapping scheduler ticks; `executeMonitorCheck()` enforces the per-monitor `inFlightMonitorChecks` lock and skips paused/deleted monitors; `Promise.allSettled` + per-monitor `try/catch` ensures one monitor's failure never halts other monitors and logs only `monitorId` and `message` (never URLs, credentials, or query strings).
+- **Graceful shutdown:** `monitorScheduler.stop()` stops/destroys the `node-cron` task immediately and awaits active `inFlightExecutions` up to `SHUTDOWN_TIMEOUT_MS` (`10000ms`) before closing MongoDB.
+- **Single-process limitation:** Both `MonitorScheduler` and `inFlightMonitorChecks` are **process-local only**; distributed locking is not implemented. Running multiple backend instances concurrently against the same database will execute duplicate scheduled checks unless external leader election or a distributed queue is added in a future version.
+
+### 4. Tests Executed and Actual Results
+
+- Focused scheduler tests (`npm exec --workspace server -- vitest run tests/unit/monitor.scheduler.test.js`): **Passed** (`1` file, `7` tests passed).
+- `npm run test --workspace server`: **Passed** (`17` files, `95` tests passed).
+- `npm test`: **Passed** (`95` server + `7` client = `102` tests passed).
+- `npm run lint` & `npm run lint --workspace server`: **Passed** (`0` errors, `0` warnings).
+- `npm run format:check`: **Passed**.
+- `npm run build`: **Passed** (server ESM syntax checks + client `vite build`).
+
+### 5. Remaining Tasks & Next Recommended Task
+
+- **Remaining tasks:** Tasks **11–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
+- **Exact next recommended task:** **Task 11** — `Scheduler + incident integration tests` (Plan **Phase 5/8**).

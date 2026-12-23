@@ -1,79 +1,109 @@
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { SHUTDOWN_TIMEOUT_MS } from './config/constants.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { env } from './config/env.js';
 import { createApp } from './app.js';
+import { monitorScheduler } from './jobs/monitor.scheduler.js';
 import { logger } from './utils/logger.js';
 
-let httpServer = null;
-let isShuttingDown = false;
+export function createServerLifecycle({
+  config = env,
+  connectDb = connectDatabase,
+  disconnectDb = disconnectDatabase,
+  appFactory = createApp,
+  scheduler = monitorScheduler,
+  exit = process.exit,
+  shutdownTimeoutMs = SHUTDOWN_TIMEOUT_MS
+} = {}) {
+  let httpServer = null;
+  let isShuttingDown = false;
 
-async function shutdown(signal, exitCode = 0) {
-  if (isShuttingDown) {
-    return;
-  }
-  isShuttingDown = true;
-  logger.info('Shutting down server', { signal });
-
-  const forceExitTimer = setTimeout(() => {
-    logger.error('Graceful shutdown timed out; forcing exit');
-    process.exit(1);
-  }, SHUTDOWN_TIMEOUT_MS);
-  forceExitTimer.unref();
-
-  try {
-    if (httpServer) {
-      await new Promise((resolve, reject) => {
-        httpServer.close((err) => {
-          if (err) {
-            reject(err);
-            return;
-          }
-          resolve();
-        });
-      });
+  async function shutdown(signal, exitCode = 0) {
+    if (isShuttingDown) {
+      return;
     }
-    await disconnectDatabase();
-    clearTimeout(forceExitTimer);
-    process.exit(exitCode);
-  } catch (err) {
-    logger.error('Error during shutdown', { message: err?.message });
-    clearTimeout(forceExitTimer);
-    process.exit(1);
+    isShuttingDown = true;
+    logger.info('Shutting down server', { signal });
+
+    const forceExitTimer = setTimeout(() => {
+      logger.error('Graceful shutdown timed out; forcing exit');
+      exit(1);
+    }, shutdownTimeoutMs);
+    forceExitTimer.unref?.();
+
+    try {
+      if (httpServer) {
+        await new Promise((resolveClose, rejectClose) => {
+          httpServer.close((err) => {
+            if (err) {
+              rejectClose(err);
+              return;
+            }
+            resolveClose();
+          });
+        });
+      }
+
+      await scheduler.stop({ waitForInFlight: true, timeoutMs: shutdownTimeoutMs });
+      await disconnectDb();
+      clearTimeout(forceExitTimer);
+      exit(exitCode);
+    } catch (err) {
+      logger.error('Error during shutdown', { message: err?.message });
+      clearTimeout(forceExitTimer);
+      exit(1);
+    }
   }
+
+  async function start() {
+    await connectDb(config.mongodbUri);
+
+    const app = appFactory(config);
+    let listeningServer;
+    await new Promise((resolveListen) => {
+      listeningServer = app.listen(config.port, () => {
+        logger.info('CloudPulse server listening', {
+          port: config.port,
+          environment: config.nodeEnv
+        });
+        resolveListen();
+      });
+    });
+    httpServer = listeningServer;
+
+    scheduler.start();
+    return httpServer;
+  }
+
+  return { start, shutdown };
 }
 
-async function startServer() {
-  await connectDatabase(env.mongodbUri);
+const isMainModule =
+  Boolean(process.argv[1]) && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
-  const app = createApp(env);
-  httpServer = app.listen(env.port, () => {
-    logger.info('CloudPulse server listening', {
-      port: env.port,
-      environment: env.nodeEnv
-    });
-  });
+if (isMainModule) {
+  const lifecycle = createServerLifecycle();
 
   process.on('SIGTERM', () => {
-    void shutdown('SIGTERM', 0);
+    void lifecycle.shutdown('SIGTERM', 0);
   });
   process.on('SIGINT', () => {
-    void shutdown('SIGINT', 0);
+    void lifecycle.shutdown('SIGINT', 0);
+  });
+  process.on('unhandledRejection', (reason) => {
+    logger.error('Unhandled promise rejection', {
+      message: reason instanceof Error ? reason.message : String(reason)
+    });
+    void lifecycle.shutdown('unhandledRejection', 1);
+  });
+  process.on('uncaughtException', (err) => {
+    logger.error('Uncaught exception', { message: err?.message });
+    void lifecycle.shutdown('uncaughtException', 1);
+  });
+
+  lifecycle.start().catch((err) => {
+    logger.error('Failed to start server', { message: err?.message });
+    process.exit(1);
   });
 }
-
-process.on('unhandledRejection', (reason) => {
-  logger.error('Unhandled promise rejection', {
-    message: reason instanceof Error ? reason.message : String(reason)
-  });
-  void shutdown('unhandledRejection', 1);
-});
-
-process.on('uncaughtException', (err) => {
-  logger.error('Uncaught exception', { message: err?.message });
-  void shutdown('uncaughtException', 1);
-});
-
-startServer().catch((err) => {
-  logger.error('Failed to start server', { message: err?.message });
-  process.exit(1);
-});

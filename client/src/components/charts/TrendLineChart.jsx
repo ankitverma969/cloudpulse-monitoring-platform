@@ -2,7 +2,7 @@ import { useId } from 'react';
 import './TrendCharts.css';
 
 const CHART_WIDTH = 600;
-const CHART_HEIGHT = 220;
+const CHART_HEIGHT = 190;
 const PAD_LEFT = 52;
 const PAD_RIGHT = 18;
 const PAD_TOP = 18;
@@ -40,7 +40,7 @@ export function TrendLineChart({
   unit = '%',
   fixedMinY = null,
   fixedMaxY = null,
-  strokeColor = '#2563eb',
+  strokeColor = '#0f766e',
   emptyMessage = 'No check data recorded in this time window.'
 }) {
   const headingId = useId();

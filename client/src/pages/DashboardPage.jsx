@@ -211,7 +211,7 @@ export function DashboardPage() {
                   unit="%"
                   fixedMinY={0}
                   fixedMaxY={100}
-                  strokeColor="#16a34a"
+                  strokeColor="#15803d"
                   emptyMessage="No check data recorded in this range."
                 />
                 <TrendLineChart
@@ -221,7 +221,7 @@ export function DashboardPage() {
                   bucketUnit={dashboard?.responseTimeTrends?.bucketUnit || 'hour'}
                   unit="ms"
                   fixedMinY={0}
-                  strokeColor="#2563eb"
+                  strokeColor="#0f766e"
                   emptyMessage="No response-time samples recorded in this range."
                 />
               </div>

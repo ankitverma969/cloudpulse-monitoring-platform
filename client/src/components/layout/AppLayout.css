@@ -104,11 +104,11 @@
 
 @media (min-width: 768px) {
   .topbar {
-    padding: 0 var(--space-6);
+    padding: 0 var(--space-5);
   }
 
   .app-main {
-    padding: var(--space-8) var(--space-6) var(--space-12);
+    padding: var(--space-5) var(--space-6) var(--space-8);
   }
 }
 

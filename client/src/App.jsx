@@ -1,5 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ProtectedRoute } from './components/auth/ProtectedRoute.jsx';
+import { PublicOnlyRoute } from './components/auth/PublicOnlyRoute.jsx';
 import { AppLayout } from './components/layout/AppLayout.jsx';
+import { AuthProvider } from './context/AuthContext.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
 import { IncidentsPage } from './pages/IncidentsPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
@@ -13,24 +16,30 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-      <Route element={<AppLayout />}>
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/monitors" element={<MonitorsPage />} />
-        <Route path="/monitors/:id" element={<MonitorDetailPage />} />
-        <Route path="/incidents" element={<IncidentsPage />} />
-        <Route path="*" element={<NotFoundPage />} />
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/monitors" element={<MonitorsPage />} />
+          <Route path="/monitors/:id" element={<MonitorDetailPage />} />
+          <Route path="/incidents" element={<IncidentsPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Route>
 
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
+      <Route element={<PublicOnlyRoute />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
     </Routes>
   );
 }
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AppRoutes />
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

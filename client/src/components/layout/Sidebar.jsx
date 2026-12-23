@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth.js';
 import './Sidebar.css';
 
 const PRIMARY_NAV_ITEMS = [
@@ -60,6 +61,15 @@ function NavIcon({ name }) {
 }
 
 export function Sidebar({ isOpen, onClose }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    await logout();
+    onClose?.();
+    navigate('/login', { replace: true });
+  }
+
   return (
     <aside
       id="primary-sidebar"
@@ -114,24 +124,34 @@ export function Sidebar({ isOpen, onClose }) {
 
         <div className="sidebar-section">
           <p className="sidebar-section-label">Account</p>
-          <nav aria-label="Account navigation">
-            <ul className="sidebar-nav-list">
-              {ACCOUNT_NAV_ITEMS.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    onClick={onClose}
-                    className={({ isActive }) =>
-                      `sidebar-nav-link ${isActive ? 'sidebar-nav-link-active' : ''}`
-                    }
-                  >
-                    <NavIcon name={item.icon} />
-                    <span>{item.label}</span>
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          {user ? (
+            <div className="sidebar-user-card">
+              <p className="sidebar-user-name">{user.name}</p>
+              <p className="sidebar-user-email">{user.email}</p>
+              <button type="button" className="sidebar-logout-btn" onClick={handleLogout}>
+                Sign Out
+              </button>
+            </div>
+          ) : (
+            <nav aria-label="Account navigation">
+              <ul className="sidebar-nav-list">
+                {ACCOUNT_NAV_ITEMS.map((item) => (
+                  <li key={item.to}>
+                    <NavLink
+                      to={item.to}
+                      onClick={onClose}
+                      className={({ isActive }) =>
+                        `sidebar-nav-link ${isActive ? 'sidebar-nav-link-active' : ''}`
+                      }
+                    >
+                      <NavIcon name={item.icon} />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </div>
       </div>
 
@@ -139,8 +159,8 @@ export function Sidebar({ isOpen, onClose }) {
         <div className="sidebar-status-box">
           <span className="sidebar-status-dot" aria-hidden="true" />
           <div>
-            <p className="sidebar-status-title">V1 Platform Shell</p>
-            <p className="sidebar-status-meta">API wiring scheduled in Tasks 14–16</p>
+            <p className="sidebar-status-title">CloudPulse V1</p>
+            <p className="sidebar-status-meta">Authenticated Monitoring</p>
           </div>
         </div>
       </div>

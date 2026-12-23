@@ -3,13 +3,18 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect } from 'vitest';
 import { AppRoutes } from '../src/App.jsx';
+import { AuthProvider } from '../src/context/AuthContext.jsx';
+
+const TEST_USER = { id: 'u1', name: 'Test User', email: 'test@example.com' };
 
 describe('AppLayout Accessibility & Responsive Drawer', () => {
   it('exposes skip link and main landmark', () => {
     render(
-      <MemoryRouter initialEntries={['/dashboard']}>
-        <AppRoutes />
-      </MemoryRouter>
+      <AuthProvider initialUser={TEST_USER}>
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <AppRoutes />
+        </MemoryRouter>
+      </AuthProvider>
     );
 
     const skipLink = screen.getByRole('link', { name: 'Skip to main content' });
@@ -20,9 +25,11 @@ describe('AppLayout Accessibility & Responsive Drawer', () => {
   it('toggles mobile navigation drawer and closes on Escape key', async () => {
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/dashboard']}>
-        <AppRoutes />
-      </MemoryRouter>
+      <AuthProvider initialUser={TEST_USER}>
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <AppRoutes />
+        </MemoryRouter>
+      </AuthProvider>
     );
 
     const toggleButton = screen.getByRole('button', { name: 'Toggle navigation menu' });

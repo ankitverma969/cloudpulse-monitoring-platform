@@ -3,12 +3,17 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect } from 'vitest';
 import { AppRoutes } from '../src/App.jsx';
+import { AuthProvider } from '../src/context/AuthContext.jsx';
 
-function renderAtRoute(initialEntry) {
+const TEST_USER = { id: 'u1', name: 'Test User', email: 'test@example.com' };
+
+function renderAtRoute(initialEntry, initialUser = TEST_USER) {
   return render(
-    <MemoryRouter initialEntries={[initialEntry]}>
-      <AppRoutes />
-    </MemoryRouter>
+    <AuthProvider initialUser={initialUser}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </AuthProvider>
   );
 }
 
@@ -52,16 +57,16 @@ describe('CloudPulse App Routing Shell', () => {
   });
 
   it('renders login and registration shell routes with navigation links', () => {
-    renderAtRoute('/login');
+    renderAtRoute('/login', null);
     expect(screen.getByRole('heading', { level: 1, name: 'Sign in to CloudPulse' })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Create Account' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
       'href',
       '/register'
     );
   });
 
   it('renders register page and 404 fallback page', () => {
-    const { unmount } = renderAtRoute('/register');
+    const { unmount } = renderAtRoute('/register', null);
     expect(
       screen.getByRole('heading', { level: 1, name: 'Create your CloudPulse account' })
     ).toBeVisible();

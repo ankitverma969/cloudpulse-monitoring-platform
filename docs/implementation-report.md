@@ -761,3 +761,46 @@
 - **30-day check history ceiling:** `listCheckHistory` defaults to the 30-day TTL window and sets `retention.historyTruncatedByRetention: true` when an explicit `from` date predates the 30-day cutoff.
 - **Remaining tasks:** Tasks **14–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
 - **Exact next recommended task:** **Task 14** — `Auth context, axios interceptors (401 refresh, withCredentials), auth pages` (Plan **Phase 7**).
+
+---
+
+## Task 14 Session — Frontend Authentication (Plan Phase 7)
+
+### 1. Task Implemented
+
+- **Task 14:** `Auth context, axios interceptors (401 refresh, withCredentials), auth pages` (Plan **Phase 7**).
+
+### 2. Files Created and Modified
+
+- **Created:**
+  - `client/src/services/apiClient.js`: Reusable Axios instance (`baseURL: import.meta.env.VITE_API_BASE_URL || '/api'`, `withCredentials: true`, in-memory `accessToken`/`csrfToken` management, `X-Requested-With` & `X-CSRF-Token` headers, single-flight `401` refresh & retry interceptor, `extractApiErrorMessage`).
+  - `client/src/services/authService.js`: `loginRequest`, `registerRequest`, `logoutRequest`, `getCurrentUserRequest`.
+  - `client/src/context/AuthContext.jsx` & `client/src/hooks/useAuth.js`: `AuthProvider` and `useAuth()` managing `{ user, isLoading, isAuthenticated, login, register, logout, refreshUser }` with `StrictMode`-safe single initialization via `GET /api/auth/me`.
+  - `client/src/components/auth/ProtectedRoute.jsx` & `client/src/components/auth/PublicOnlyRoute.jsx`: Route guards preserving intended `location.state.from` destination and rendering accessible loading states.
+  - `client/src/tests/AuthFlow.test.jsx` -> `client/tests/AuthFlow.test.jsx` (`5` tests) & `client/tests/ApiClient.test.js` (`4` tests).
+- **Modified:**
+  - `client/package.json` & `package-lock.json`: Added `axios`.
+  - `client/src/pages/LoginPage.jsx`, `client/src/pages/RegisterPage.jsx`, `client/src/pages/AuthPages.css`: Functional accessible forms with client-side validation, password visibility toggle, pending submission disablement, and sanitized server error banners.
+  - `client/src/components/layout/Sidebar.jsx` & `Sidebar.css`: Displays authenticated user name/email and working `Sign Out` button.
+  - `client/src/App.jsx`: Wrapped `AppRoutes` with `AuthProvider`, `ProtectedRoute`, and `PublicOnlyRoute`.
+  - `client/tests/AppLayout.test.jsx` & `client/tests/AppRouting.test.jsx`: Updated to supply `AuthProvider` for authenticated shell vs. public auth route assertions.
+  - `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` & `docs/implementation-report.md`.
+
+### 3. Auth Architecture & Token Handling
+
+- **Zero browser storage:** Neither access tokens nor refresh tokens are stored in `localStorage` or `sessionStorage`. Refresh tokens remain in the backend's `HttpOnly` cookie, and access/CSRF tokens stay in module memory in `apiClient.js`.
+- **Single-flight 401 refresh:** Concurrent `401` responses share one `POST /api/auth/refresh` promise and retry once via `_retry = true`. Auth endpoints (`/auth/login`, `/auth/register`, `/auth/refresh`, `/auth/logout`) bypass refresh. Refresh failure clears in-memory tokens and invokes `authFailureHandler` to clear `AuthContext` user state.
+
+### 4. Tests Executed and Actual Results
+
+- `npm run test --workspace client`: **Passed** (`4` files, `16` tests passed).
+- `npm test`: **Passed** (`111` server + `16` client = `127` tests passed).
+- `npm run lint`: **Passed**.
+- `npm run format:check`: **Passed**.
+- `npm run build`: **Passed** (server ESM syntax checks + client `vite build`).
+
+### 5. Known Limitations & Next Recommended Task
+
+- **Visual inspection:** Automated Vitest + RTL tests verified DOM behavior and accessibility attributes; live browser visual inspection at desktop/mobile viewports was not performed in this session.
+- **Remaining tasks:** Tasks **15–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
+- **Exact next recommended task:** **Task 15** — `Monitor pages (list, create/edit, detail)` (Plan **Phase 7**).

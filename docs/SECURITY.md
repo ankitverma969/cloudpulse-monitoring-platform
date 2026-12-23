@@ -11,7 +11,7 @@ This document describes the security controls implemented in CloudPulse V1 as we
   - Access tokens expire in `15m` (`JWT_ACCESS_EXPIRES_IN`), signed with `JWT_ACCESS_SECRET`.
   - Refresh tokens are cryptographically random values signed/verified with `JWT_REFRESH_SECRET` (`7d`) and stored **only as SHA-256 hashes** in `RefreshSession` (`tokenHash`).
   - JWT payloads carry minimal claims (`sub`, `type`, `jti`, `iss`, `aud`).
-- **HttpOnly Cookies & Rotation:** Refresh tokens are delivered in an `HttpOnly` cookie (`cloudpulse_refresh`, default path `/api/auth`). Every `POST /api/auth/refresh` rotates the token and revokes the prior `RefreshSession`. Reuse of a revoked/rotated token revokes the affected session family.
+- **HttpOnly Cookies & Rotation:** Refresh tokens are delivered in an `HttpOnly` cookie (`cloudpulse_refresh_token`, default path `/api/auth`), paired with a readable `cloudpulse_csrf_token` cookie. Every `POST /api/auth/refresh` rotates the token and revokes the prior `RefreshSession`. Reuse of a revoked/rotated token revokes the affected session family.
 - **Frontend Token Storage:** Access and CSRF tokens are stored strictly in JavaScript module memory (`client/src/services/apiClient.js`), never in `localStorage` or `sessionStorage`.
 
 ## 2. CSRF Protection

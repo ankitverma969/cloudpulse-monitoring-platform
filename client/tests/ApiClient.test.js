@@ -153,4 +153,19 @@ describe('apiClient 401 refresh & retry interceptor', () => {
     );
     expect(refreshCalls).toBe(0);
   });
+
+  it('reads cloudpulse_csrf_token cookie and attaches X-CSRF-Token header on requests', async () => {
+    document.cookie = 'cloudpulse_csrf_token=cookie-csrf-123';
+    const client = createApiClient();
+    let seenCsrfHeader = null;
+
+    client.defaults.adapter = async (config) => {
+      seenCsrfHeader = config.headers?.['X-CSRF-Token'];
+      return { status: 200, statusText: 'OK', headers: {}, config, data: { success: true } };
+    };
+
+    await client.post('/auth/logout');
+    expect(seenCsrfHeader).toBe('cookie-csrf-123');
+    document.cookie = 'cloudpulse_csrf_token=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  });
 });

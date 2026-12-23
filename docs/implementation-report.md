@@ -982,3 +982,24 @@
 ### 5. Pending GitHub-Side Verification
 
 - Because changes are committed locally only and **not pushed** to GitHub, an actual GitHub Actions runner execution on GitHub remains pending until pushed.
+
+---
+
+## Final Technical Readiness Audit Session
+
+### 1. Audit Findings & Fixes
+
+- **Medium — CSRF Cookie Name Mismatch (`client/src/services/apiClient.js`):** `readCsrfCookie()` checked for `cloudpulse_csrf=` instead of the backend's actual `CSRF_COOKIE_NAME` (`cloudpulse_csrf_token`). Fixed `readCsrfCookie()` to read `cloudpulse_csrf_token=` so double-submit `X-CSRF-Token` headers work after full page reloads, and added a regression test in `client/tests/ApiClient.test.js`. Also aligned cookie names in `docs/API.md` and `docs/SECURITY.md`.
+- **No Critical or High security/functional defects found:** SSRF (IPv4/IPv6 private/loopback/link-local/reserved/metadata blocking, multi-record DNS validation, IP pinning + socket `connect` check, manual redirect revalidation up to `2` hops, cross-origin header stripping, `BLOCKED_PORTS`, `1 MiB` response cap, timeouts), auth (`bcryptjs`, `15m` access / `7d` refresh rotation + reuse detection, `HttpOnly` cookies, CSRF, rate limiting), Zod validation, ownership isolation, production error masking, and secret strength checks all passed inspection.
+
+### 2. End-to-End Express + MongoDB Integration Verification
+
+- **Created:** `server/tests/integration/e2eWorkflow.test.js` (`1` comprehensive test against real `createApp()` + `MongoMemoryServer` `8.0.17` with all model indexes synced, mocking only external DNS/HTTPS transport).
+- **Workflows verified:** Register & login -> cookie + CSRF refresh rotation -> monitor creation + immediate SSRF-safe check -> monitor status & check history -> pause/resume/edit -> scheduled ticks -> 2-failure incident opening -> recovery resolution -> dashboard analytics -> monitor deletion -> logout & post-logout refresh rejection (`401`).
+
+### 3. Verification Results
+
+- `npm test`: **Passed** (`21` server files / `112` tests + `8` client files / `35` tests = `147` tests passed).
+- `npm run lint`: **Passed**.
+- `npm run format:check`: **Passed**.
+- `npm run build`: **Passed**.

@@ -57,7 +57,7 @@ Common HTTP status codes: `400` (`VALIDATION_ERROR` / `BAD_REQUEST`), `401` (`UN
 
 - **Auth:** Public (rate-limited).
 - **Body:** `{ "name": "Alice", "email": "alice@example.com", "password": "Password123!" }`
-- **Response (`201`):** Sets `HttpOnly` refresh cookie (`cloudpulse_refresh`) and CSRF cookie (`cloudpulse_csrf`), and returns `{ "user": {...}, "accessToken": "...", "csrfToken": "..." }`.
+- **Response (`201`):** Sets `HttpOnly` refresh cookie (`cloudpulse_refresh_token`) and CSRF cookie (`cloudpulse_csrf_token`), and returns `{ "user": {...}, "accessToken": "...", "csrfToken": "..." }`.
 
 ### `POST /api/auth/login`
 
@@ -67,12 +67,12 @@ Common HTTP status codes: `400` (`VALIDATION_ERROR` / `BAD_REQUEST`), `401` (`UN
 
 ### `POST /api/auth/refresh`
 
-- **Auth:** `cloudpulse_refresh` cookie + CSRF validation (`Origin`/`Referer` allowlist + `X-CSRF-Token` double-submit or `X-Requested-With`), rate-limited.
+- **Auth:** `cloudpulse_refresh_token` cookie + CSRF validation (`Origin`/`Referer` allowlist + `X-CSRF-Token` double-submit or `X-Requested-With`), rate-limited.
 - **Response (`200`):** Rotates refresh session, updates cookies, and returns `{ "user": {...}, "accessToken": "...", "csrfToken": "..." }`.
 
 ### `POST /api/auth/logout`
 
-- **Auth:** `cloudpulse_refresh` cookie + CSRF validation.
+- **Auth:** `cloudpulse_refresh_token` cookie + CSRF validation.
 - **Response (`200`):** Revokes refresh session, clears cookies, and returns `{ "success": true, "message": "Logged out successfully" }`.
 
 ### `GET /api/auth/me`

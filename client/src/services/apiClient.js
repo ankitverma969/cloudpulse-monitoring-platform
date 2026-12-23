@@ -32,7 +32,9 @@ function readCsrfCookie() {
   if (typeof document === 'undefined' || !document.cookie) {
     return null;
   }
-  const match = document.cookie.split('; ').find((cookie) => cookie.startsWith('cloudpulse_csrf='));
+  const match = document.cookie
+    .split('; ')
+    .find((cookie) => cookie.startsWith('cloudpulse_csrf_token='));
   return match ? decodeURIComponent(match.split('=').slice(1).join('=')) : null;
 }
 

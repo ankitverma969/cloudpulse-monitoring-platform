@@ -672,3 +672,45 @@
 - **Deterministic tick timestamps:** Multi-tick interval tests pass advancing `Date` arguments to `scheduler.runTick(now)` rather than waiting real 5-minute intervals or overriding Mongoose/MongoDB driver timers.
 - **Remaining tasks:** Tasks **12–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
 - **Exact next recommended task:** **Task 12** — `Analytics service (stats, trends, incident summary) with tests` (Plan **Phase 6**).
+
+---
+
+## Task 12 Session — Analytics Service (Plan Phase 6)
+
+### 1. Task Implemented
+
+- **Task 12:** `Analytics service (stats, trends, incident summary) with tests` (Plan **Phase 6**).
+- Routes and controllers are intentionally deferred to **Task 13**.
+
+### 2. Files Created and Modified
+
+- **Created:**
+  - `server/src/services/analytics.service.js`: Exports `CHECK_RESULT_RETENTION_DAYS`, `ANALYTICS_RANGE_MS`, `resolveDateWindow()`, `getMonitorOverview()`, `getUptimeTrends()`, `getResponseTimeTrends()`, and `getIncidentSummary()`.
+  - `server/tests/unit/analytics.service.test.js`: `5` MongoDB-backed tests (`mongodb-memory-server` `8.0.17`) covering zero-monitor/zero-check behavior, user isolation, UP/DOWN/pending/active/paused counts, uptime & response-time formulas (including `null` response times), UTC bucket boundaries and empty buckets, incident summary ordering/duration, and date/retention/ObjectId validation.
+- **Modified:**
+  - `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md`: Marked Task 12 complete (`[x]`).
+  - `docs/implementation-report.md`: Appended Task 12 documentation.
+
+### 3. Formulas, Date Conventions & Retention Policy
+
+- **Half-open UTC window `[from, to)`:** `checkedAt >= from && checkedAt < to` (and `startedAt` when filtering incidents by date). Supports explicit `from`/`to` or shorthand `range` (`24h`, `7d`, `30d`, default `24h`).
+- **Uptime formula:** `(upChecks / totalChecks) * 100` rounded to 2 decimal places when `totalChecks > 0`, and `null` when `totalChecks === 0` (never silently defaults empty windows or buckets to `100%`).
+- **Response-time average:** MongoDB `$avg` over valid numeric `responseTimeMs >= 0` (explicitly excluding `null` values); returns `null` when `sampleCount === 0`.
+- **UTC trend buckets:** Uses MongoDB `$dateTrunc` (`timezone: 'UTC'`) with `unit` `'hour'` (auto-selected for spans `<= 48h`) or `'day'` (auto-selected for spans `> 48h`), filling missing buckets in the `[from, to)` range with `null` metrics.
+- **30-day TTL retention:** `CheckResult` has a `2,592,000`-second (30-day) TTL index on `checkedAt`. `resolveDateWindow()` exposes `retentionDays: 30` and `historyTruncatedByRetention: true` when `from` predates the 30-day cutoff.
+
+### 4. Tests Executed and Actual Results
+
+- Focused analytics tests (`npm exec --workspace server -- vitest run tests/unit/analytics.service.test.js`): **Passed** (`1` file, `5` tests passed).
+- `npm run test --workspace server`: **Passed** (`19` files, `106` tests passed).
+- `npm test`: **Passed** (`106` server + `7` client = `113` tests passed).
+- `npm run lint`: **Passed** (`0` errors, `0` warnings).
+- `npm run format:check`: **Passed**.
+- `npm run build`: **Passed** (server ESM syntax checks + client `vite build`).
+
+### 5. Known Limitations & Next Recommended Task
+
+- **30-day check history ceiling:** `CheckResult` documents older than 30 days are asynchronously removed by MongoDB TTL cleanup; long-range analytics beyond 30 days cannot reconstruct deleted check points.
+- **UTC bucket alignment:** Trend buckets are aligned to UTC hours/days rather than per-user local timezones.
+- **Remaining tasks:** Tasks **13–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
+- **Exact next recommended task:** **Task 13** — `Dashboard, history, incident routes with pagination` (Plan **Phase 6**).

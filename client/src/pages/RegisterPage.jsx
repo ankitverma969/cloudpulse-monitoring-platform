@@ -80,7 +80,14 @@ export function RegisterPage() {
     <div className="auth-shell">
       <main className="card auth-card">
         <div className="auth-brand">
-          <span className="pill pill-info">CloudPulse</span>
+          <div className="auth-brand-row">
+            <span className="auth-brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M3 12h4.5l2.5-6 4 12 2.5-6H21" />
+              </svg>
+            </span>
+            <span className="auth-brand-name">CloudPulse</span>
+          </div>
           <h1 className="auth-title">Create your CloudPulse account</h1>
           <p className="auth-subtitle">
             Start monitoring endpoints with automated incident tracking.
@@ -156,7 +163,9 @@ export function RegisterPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 aria-invalid={Boolean(fieldErrors.password)}
-                aria-describedby={fieldErrors.password ? 'register-password-error' : undefined}
+                aria-describedby={
+                  fieldErrors.password ? 'register-password-error' : 'register-password-hint'
+                }
                 disabled={isSubmitting}
                 required
               />
@@ -171,6 +180,9 @@ export function RegisterPage() {
                 {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
+            <p id="register-password-hint" className="auth-hint">
+              Minimum 8 characters.
+            </p>
             {fieldErrors.password ? (
               <p id="register-password-error" className="auth-field-error" role="alert">
                 {fieldErrors.password}

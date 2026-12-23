@@ -20,6 +20,11 @@ describe('AppLayout Accessibility & Responsive Drawer', () => {
     const skipLink = screen.getByRole('link', { name: 'Skip to main content' });
     expect(skipLink).toHaveAttribute('href', '#main-content');
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
+    expect(screen.getByRole('link', { name: 'New Monitor' })).toHaveAttribute(
+      'href',
+      '/monitors/new'
+    );
+    expect(screen.queryByRole('link', { name: 'Sign In' })).not.toBeInTheDocument();
   });
 
   it('toggles mobile navigation drawer and closes on Escape key', async () => {

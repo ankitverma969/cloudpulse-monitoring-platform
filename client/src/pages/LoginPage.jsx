@@ -65,7 +65,14 @@ export function LoginPage() {
     <div className="auth-shell">
       <main className="card auth-card">
         <div className="auth-brand">
-          <span className="pill pill-info">CloudPulse</span>
+          <div className="auth-brand-row">
+            <span className="auth-brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M3 12h4.5l2.5-6 4 12 2.5-6H21" />
+              </svg>
+            </span>
+            <span className="auth-brand-name">CloudPulse</span>
+          </div>
           <h1 className="auth-title">Sign in to CloudPulse</h1>
           <p className="auth-subtitle">
             Monitor API availability, latency trends, and active incidents.

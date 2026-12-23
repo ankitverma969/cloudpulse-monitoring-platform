@@ -117,8 +117,8 @@ export function IncidentsPage() {
         </div>
       ) : (
         <div className="card detail-panel">
-          <div className="history-table-wrap">
-            <table className="history-table">
+          <div className="table-wrap">
+            <table className="data-table data-table-responsive">
               <thead>
                 <tr>
                   <th>Monitor</th>
@@ -133,7 +133,7 @@ export function IncidentsPage() {
               <tbody>
                 {incidents.map((incident) => (
                   <tr key={incident.id}>
-                    <td>
+                    <td data-label="Monitor">
                       <div className="incident-monitor-cell">
                         <span className="incident-monitor-name">
                           {incident.monitor?.name || 'Deleted Monitor'}
@@ -145,18 +145,24 @@ export function IncidentsPage() {
                         ) : null}
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <span
                         className={`pill ${incident.status === 'OPEN' ? 'pill-danger' : 'pill-success'}`}
                       >
                         {incident.status}
                       </span>
                     </td>
-                    <td>{formatDateTime(incident.startedAt)}</td>
-                    <td>{incident.resolvedAt ? formatDateTime(incident.resolvedAt) : 'Ongoing'}</td>
-                    <td className="mono-text">{formatDuration(incident.durationMs)}</td>
-                    <td className="mono-text">{incident.failureCount}</td>
-                    <td>
+                    <td data-label="Started">{formatDateTime(incident.startedAt)}</td>
+                    <td data-label="Resolved">
+                      {incident.resolvedAt ? formatDateTime(incident.resolvedAt) : 'Ongoing'}
+                    </td>
+                    <td data-label="Duration" className="mono-text">
+                      {formatDuration(incident.durationMs)}
+                    </td>
+                    <td data-label="Failures" className="mono-text">
+                      {incident.failureCount}
+                    </td>
+                    <td data-label="Details">
                       <Link to={`/incidents/${incident.id}`} className="btn btn-secondary btn-sm">
                         View
                       </Link>

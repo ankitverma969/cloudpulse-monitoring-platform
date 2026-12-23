@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth.js';
 import { Sidebar } from './Sidebar.jsx';
 import './AppLayout.css';
 
 const ROUTE_TITLES = [
   { prefix: '/dashboard', label: 'Dashboard' },
+  { prefix: '/monitors/new', label: 'Create Monitor' },
   { prefix: '/monitors', label: 'Monitors' },
   { prefix: '/incidents', label: 'Incidents' }
 ];
@@ -17,6 +19,7 @@ function resolveSectionLabel(pathname) {
 export function AppLayout() {
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const { pathname } = useLocation();
+  const { user } = useAuth();
   const currentSection = resolveSectionLabel(pathname);
 
   useEffect(() => {
@@ -72,9 +75,14 @@ export function AppLayout() {
           </div>
 
           <div className="topbar-right">
-            <span className="pill pill-neutral">5 min default interval</span>
-            <Link to="/login" className="btn btn-secondary topbar-auth-link">
-              Sign In
+            {user?.name ? (
+              <span className="topbar-user-chip" title={user.email}>
+                <span className="topbar-status-dot" aria-hidden="true" />
+                <span>{user.name}</span>
+              </span>
+            ) : null}
+            <Link to="/monitors/new" className="btn btn-primary btn-sm">
+              New Monitor
             </Link>
           </div>
         </header>

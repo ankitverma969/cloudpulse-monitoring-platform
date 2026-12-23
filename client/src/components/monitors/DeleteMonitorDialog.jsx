@@ -1,10 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 export function DeleteMonitorDialog({ monitor, isDeleting, errorMessage, onConfirm, onCancel }) {
+  const cancelBtnRef = useRef(null);
+
   useEffect(() => {
     if (!monitor) {
       return undefined;
     }
+
+    cancelBtnRef.current?.focus();
 
     function handleKeyDown(event) {
       if (event.key === 'Escape' && !isDeleting) {
@@ -37,13 +41,14 @@ export function DeleteMonitorDialog({ monitor, isDeleting, errorMessage, onConfi
         </p>
 
         {errorMessage ? (
-          <div className="monitor-alert" role="alert">
+          <div className="alert alert-danger" role="alert">
             {errorMessage}
           </div>
         ) : null}
 
         <div className="modal-actions">
           <button
+            ref={cancelBtnRef}
             type="button"
             className="btn btn-secondary"
             onClick={onCancel}

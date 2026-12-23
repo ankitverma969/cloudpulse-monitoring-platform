@@ -49,7 +49,7 @@ describe('Frontend Authentication Flows & Route Guards', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Monitoring Dashboard' })
     ).toBeVisible();
-    expect(screen.getByText('Alice')).toBeVisible();
+    expect(screen.getAllByText('Alice').length).toBeGreaterThanOrEqual(1);
   });
 
   it('redirects unauthenticated users from protected routes to login and redirects back after login', async () => {

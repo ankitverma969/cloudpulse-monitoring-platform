@@ -1003,3 +1003,22 @@
 - `npm run lint`: **Passed**.
 - `npm run format:check`: **Passed**.
 - `npm run build`: **Passed**.
+
+---
+
+## UI/UX Engineering Audit & Interface Redesign
+
+### 1. Visual & Source Audit Findings
+
+- **Chrome DevTools Blocker:** Live browser screenshot capture could not run in this environment because Chrome remote debugging (`DevToolsActivePort`) was unavailable; all findings and fixes were verified via source inspection, CSS token alignment, Vitest + React Testing Library (`jsdom`), ESLint, Prettier, and Vite production builds.
+- **Topbar Placeholder Bug (`client/src/components/layout/AppLayout.jsx`):** The authenticated topbar still rendered a stale `Sign In` link (`/login`) and `5 min default interval` pill left over from the Task 3 shell. Replaced with the authenticated user status chip and a `New Monitor` (`/monitors/new`) primary action.
+- **Missing Danger Tokens (`client/src/pages/AuthPages.css`):** `.auth-alert` referenced undefined `--color-danger-bg` and `--color-danger-border` variables. Added complete semantic surface/border tokens (`--color-danger-soft`, `--color-danger-border`, `--color-success-border`, `--color-warning-border`, `--control-height-*`, `tabular-nums`, and `prefers-reduced-motion`) in `client/styles/global.css`.
+- **Unused Placeholder Files:** Removed obsolete `PlaceholderCard.jsx` and `PlaceholderCard.css`.
+- **Mobile Table Overflow & Dialog Focus:** Added `.data-table-responsive` stacked mobile table presentation with `data-label` attributes on `MonitorDetailPage.jsx` and `IncidentsPage.jsx`, and auto-focused the safe `Cancel` button in `DeleteMonitorDialog.jsx`.
+
+### 2. Verification Results
+
+- `npm test`: **Passed** (`21` server files / `112` tests + `8` client files / `35` tests = `147` tests passed).
+- `npm run lint`: **Passed**.
+- `npm run format:check`: **Passed**.
+- `npm run build`: **Passed** (server ESM syntax checks + client `vite build`).

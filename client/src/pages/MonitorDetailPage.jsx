@@ -310,8 +310,8 @@ export function MonitorDetailPage() {
         ) : checks.length === 0 ? (
           <p className="monitor-helper-text">No check results recorded for this filter.</p>
         ) : (
-          <div className="history-table-wrap">
-            <table className="history-table">
+          <div className="table-wrap">
+            <table className="data-table data-table-responsive">
               <thead>
                 <tr>
                   <th>Status</th>
@@ -324,13 +324,17 @@ export function MonitorDetailPage() {
               <tbody>
                 {checks.map((check) => (
                   <tr key={check.id}>
-                    <td>
+                    <td data-label="Status">
                       <HealthStatusBadge status={check.status} />
                     </td>
-                    <td className="mono-text">{check.statusCode ?? '—'}</td>
-                    <td className="mono-text">{formatResponseTime(check.responseTimeMs)}</td>
-                    <td>{formatDateTime(check.checkedAt)}</td>
-                    <td className="history-error-cell">
+                    <td data-label="HTTP Code" className="mono-text">
+                      {check.statusCode ?? '—'}
+                    </td>
+                    <td data-label="Response Time" className="mono-text">
+                      {formatResponseTime(check.responseTimeMs)}
+                    </td>
+                    <td data-label="Checked At">{formatDateTime(check.checkedAt)}</td>
+                    <td data-label="Details" className="history-error-cell">
                       {check.errorCategory || check.errorMessage ? (
                         <span>
                           {check.errorCategory ? (

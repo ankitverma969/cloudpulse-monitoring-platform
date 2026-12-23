@@ -20,7 +20,7 @@ describe('AppLayout Accessibility & Responsive Drawer', () => {
     const skipLink = screen.getByRole('link', { name: 'Skip to main content' });
     expect(skipLink).toHaveAttribute('href', '#main-content');
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
-    expect(screen.getByRole('link', { name: 'New Monitor' })).toHaveAttribute(
+    expect(screen.getAllByRole('link', { name: 'New Monitor' })[0]).toHaveAttribute(
       'href',
       '/monitors/new'
     );

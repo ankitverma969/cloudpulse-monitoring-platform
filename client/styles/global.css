@@ -23,13 +23,13 @@
   --color-border: #e5e7eb;
   --color-border-strong: #d1d5db;
 
-  /* Sidebar navigation theme — Neutral Carbon Graphite */
-  --color-sidebar-bg: #111318;
-  --color-sidebar-surface: #1c2028;
-  --color-sidebar-border: #252a34;
-  --color-sidebar-text: #d1d5db;
-  --color-sidebar-muted: #9ca3af;
-  --color-sidebar-active: #ffffff;
+  /* Sidebar navigation theme — Precision Cool-Stone Rail */
+  --color-sidebar-bg: #f1f4f8;
+  --color-sidebar-surface: #e5e9f0;
+  --color-sidebar-border: #e2e6ed;
+  --color-sidebar-text: #334155;
+  --color-sidebar-muted: #64748b;
+  --color-sidebar-active: #0f172a;
 
   /* Text hierarchy */
   --color-text: #0f172a;

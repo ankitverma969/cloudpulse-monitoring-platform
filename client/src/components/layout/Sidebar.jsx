@@ -4,7 +4,8 @@ import './Sidebar.css';
 
 const PRIMARY_NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
-  { to: '/monitors', label: 'Monitors', icon: 'monitors' },
+  { to: '/monitors', label: 'Monitors', icon: 'monitors', end: true },
+  { to: '/monitors/new', label: 'New Monitor', icon: 'add' },
   { to: '/incidents', label: 'Incidents', icon: 'incidents' }
 ];
 
@@ -28,6 +29,14 @@ function NavIcon({ name }) {
       return (
         <svg viewBox="0 0 24 24" aria-hidden="true" className="sidebar-icon">
           <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />
+        </svg>
+      );
+    case 'add':
+      return (
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="sidebar-icon">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v8" />
+          <path d="M8 12h8" />
         </svg>
       );
     case 'incidents':
@@ -60,6 +69,18 @@ function NavIcon({ name }) {
   }
 }
 
+function getInitials(name) {
+  if (!name) {
+    return 'U';
+  }
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('');
+}
+
 export function Sidebar({ isOpen, onClose }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -85,7 +106,7 @@ export function Sidebar({ isOpen, onClose }) {
           </span>
           <span className="sidebar-brand-text">
             <span className="sidebar-brand-name">CloudPulse</span>
-            <span className="sidebar-brand-tag">Uptime &amp; API Monitor</span>
+            <span className="sidebar-brand-tag">API Reliability</span>
           </span>
         </NavLink>
 
@@ -101,13 +122,14 @@ export function Sidebar({ isOpen, onClose }) {
 
       <div className="sidebar-body">
         <div className="sidebar-section">
-          <p className="sidebar-section-label">Monitoring</p>
+          <p className="sidebar-section-label">Workspace</p>
           <nav aria-label="Primary navigation">
             <ul className="sidebar-nav-list">
               {PRIMARY_NAV_ITEMS.map((item) => (
                 <li key={item.to}>
                   <NavLink
                     to={item.to}
+                    end={item.end}
                     onClick={onClose}
                     className={({ isActive }) =>
                       `sidebar-nav-link ${isActive ? 'sidebar-nav-link-active' : ''}`
@@ -122,17 +144,9 @@ export function Sidebar({ isOpen, onClose }) {
           </nav>
         </div>
 
-        <div className="sidebar-section">
-          <p className="sidebar-section-label">Account</p>
-          {user ? (
-            <div className="sidebar-user-card">
-              <p className="sidebar-user-name">{user.name}</p>
-              <p className="sidebar-user-email">{user.email}</p>
-              <button type="button" className="sidebar-logout-btn" onClick={handleLogout}>
-                Sign Out
-              </button>
-            </div>
-          ) : (
+        {!user ? (
+          <div className="sidebar-section">
+            <p className="sidebar-section-label">Account</p>
             <nav aria-label="Account navigation">
               <ul className="sidebar-nav-list">
                 {ACCOUNT_NAV_ITEMS.map((item) => (
@@ -151,19 +165,28 @@ export function Sidebar({ isOpen, onClose }) {
                 ))}
               </ul>
             </nav>
-          )}
-        </div>
+          </div>
+        ) : null}
       </div>
 
-      <div className="sidebar-footer">
-        <div className="sidebar-status-box">
-          <span className="sidebar-status-dot" aria-hidden="true" />
-          <div>
-            <p className="sidebar-status-title">CloudPulse V1</p>
-            <p className="sidebar-status-meta">Authenticated Monitoring</p>
+      {user ? (
+        <div className="sidebar-footer">
+          <div className="sidebar-account-row">
+            <span className="sidebar-avatar" aria-hidden="true">
+              {getInitials(user.name)}
+            </span>
+            <div className="sidebar-account-meta">
+              <p className="sidebar-user-name">{user.name}</p>
+              <p className="sidebar-user-email" title={user.email}>
+                {user.email}
+              </p>
+            </div>
           </div>
+          <button type="button" className="sidebar-logout-btn" onClick={handleLogout}>
+            Sign Out
+          </button>
         </div>
-      </div>
+      ) : null}
     </aside>
   );
 }

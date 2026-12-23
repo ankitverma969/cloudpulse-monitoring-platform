@@ -46,7 +46,6 @@ export function AppLayout() {
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const { pathname } = useLocation();
   const breadcrumbs = resolveBreadcrumbs(pathname);
-  const isOnCreatePage = pathname.startsWith('/monitors/new');
 
   useEffect(() => {
     if (!isMobileNavOpen) {
@@ -125,11 +124,6 @@ export function AppLayout() {
               <span className="topbar-status-dot" aria-hidden="true" />
               <span>5m check cadence</span>
             </span>
-            {!isOnCreatePage ? (
-              <Link to="/monitors/new" className="btn btn-primary btn-sm">
-                New Monitor
-              </Link>
-            ) : null}
           </div>
         </header>
 

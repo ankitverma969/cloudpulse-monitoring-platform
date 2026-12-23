@@ -225,7 +225,7 @@ describe('Frontend Workflow Edge Cases (Filters, Pagination, Stale Requests & Op
     });
 
     renderRoute('/dashboard');
-    expect(await screen.findByText('1 pending initial check')).toBeVisible();
+    expect(await screen.findByText(/1 pending initial check/)).toBeVisible();
     expect(screen.getByText('No check data recorded in this range.')).toBeVisible();
     expect(screen.getByText('No response-time samples recorded in this range.')).toBeVisible();
     expect(screen.getByText('No incidents recorded.')).toBeVisible();

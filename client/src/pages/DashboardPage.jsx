@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TrendLineChart } from '../components/charts/TrendLineChart.jsx';
-import { PageHeader } from '../components/layout/PageHeader.jsx';
 import { HealthStatusBadge } from '../components/monitors/MonitorStatusBadges.jsx';
 import { extractApiErrorMessage } from '../services/apiClient.js';
 import { getDashboardRequest } from '../services/dashboardService.js';
@@ -14,10 +13,35 @@ import {
 import './DashboardPage.css';
 
 const RANGE_OPTIONS = [
-  { value: '24h', label: 'Last 24 hours' },
-  { value: '7d', label: 'Last 7 days' },
-  { value: '30d', label: 'Last 30 days' }
+  { value: '24h', label: '24h' },
+  { value: '7d', label: '7d' },
+  { value: '30d', label: '30d' }
 ];
+
+function getPostureSummary(monitors, openIncidents) {
+  if (monitors.total === 0) {
+    return {
+      tone: 'neutral',
+      label: 'No endpoints configured'
+    };
+  }
+  if (monitors.down > 0 || openIncidents > 0) {
+    return {
+      tone: 'danger',
+      label: `${monitors.down} down · ${openIncidents} open ${openIncidents === 1 ? 'incident' : 'incidents'}`
+    };
+  }
+  if (monitors.pending === monitors.total) {
+    return {
+      tone: 'neutral',
+      label: 'Awaiting initial checks'
+    };
+  }
+  return {
+    tone: 'success',
+    label: 'All monitored systems operational'
+  };
+}
 
 export function DashboardPage() {
   const [range, setRange] = useState('24h');
@@ -52,6 +76,9 @@ export function DashboardPage() {
   }, [range, refreshCounter]);
 
   function handleRangeChange(nextRange) {
+    if (nextRange === range) {
+      return;
+    }
     setIsLoading(true);
     setLoadError('');
     setRange(nextRange);
@@ -79,6 +106,7 @@ export function DashboardPage() {
     recentIncidents: []
   };
   const recentChecks = dashboard?.recentChecks || [];
+  const posture = getPostureSummary(monitors, incidentSummary.openCount);
 
   const uptimePoints = (dashboard?.uptimeTrends?.points || []).map((pt) => ({
     timestamp: pt.timestamp,
@@ -92,50 +120,55 @@ export function DashboardPage() {
 
   return (
     <div className="dashboard-page">
-      <PageHeader
-        eyebrow="Overview"
-        title="Monitoring Dashboard"
-        description="Consolidated uptime, response-time trends, and incident posture across all configured API monitors."
-        actions={
-          <div className="dashboard-controls">
-            <label htmlFor="dashboard-range" className="sr-only">
-              Select analytics date range
-            </label>
-            <select
-              id="dashboard-range"
-              className="monitor-input"
-              value={range}
-              onChange={(event) => handleRangeChange(event.target.value)}
-              disabled={isLoading}
-            >
-              {RANGE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={handleRefresh}
-              disabled={isLoading}
-            >
-              Refresh
-            </button>
-            <Link to="/monitors" className="btn btn-primary">
-              Manage Monitors
-            </Link>
+      <header className="dashboard-header">
+        <div className="dashboard-header-left">
+          <div className="dashboard-title-row">
+            <h1 className="dashboard-title">Monitoring Dashboard</h1>
+            {dashboard ? (
+              <span className={`pill pill-${posture.tone}`}>
+                <span className={`posture-dot posture-dot-${posture.tone}`} aria-hidden="true" />
+                {posture.label}
+              </span>
+            ) : null}
           </div>
-        }
-      />
+          <p className="dashboard-subtitle">
+            Real-time endpoint availability, response latency, and incident posture.
+          </p>
+        </div>
+
+        <div className="dashboard-controls">
+          <div className="range-segmented" role="group" aria-label="Select analytics date range">
+            {RANGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className={`range-segment-btn ${range === opt.value ? 'range-segment-active' : ''}`}
+                aria-pressed={range === opt.value}
+                onClick={() => handleRangeChange(opt.value)}
+                disabled={isLoading}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={handleRefresh}
+            disabled={isLoading}
+          >
+            {isLoading ? 'Refreshing...' : 'Refresh'}
+          </button>
+        </div>
+      </header>
 
       {isLoading && !dashboard ? (
-        <div className="card monitor-state-card" role="status" aria-live="polite">
+        <div className="card state-card" role="status" aria-live="polite">
           Loading monitoring dashboard...
         </div>
       ) : loadError && !dashboard ? (
-        <div className="card monitor-state-card">
-          <div className="monitor-alert" role="alert">
+        <div className="card state-card">
+          <div className="alert alert-danger" role="alert">
             {loadError}
           </div>
           <button type="button" className="btn btn-secondary" onClick={handleRefresh}>
@@ -145,54 +178,57 @@ export function DashboardPage() {
       ) : (
         <>
           {loadError ? (
-            <div className="monitor-alert" role="alert">
+            <div className="alert alert-danger" role="alert">
               {loadError}
             </div>
           ) : null}
 
-          <section className="dashboard-kpi-grid" aria-label="Monitoring summary metrics">
-            <div className="card dashboard-kpi-slot">
-              <p className="dashboard-kpi-label">Total Monitors</p>
-              <p className="dashboard-kpi-value mono-text">{monitors.total}</p>
-              <p className="dashboard-kpi-hint">
-                {monitors.active} active &middot; {monitors.paused} paused
-              </p>
-            </div>
-
-            <div className="card dashboard-kpi-slot">
-              <p className="dashboard-kpi-label">Endpoint Health</p>
-              <p className="dashboard-kpi-value mono-text">
+          <section className="card telemetry-strip" aria-label="Monitoring summary metrics">
+            <div className="telemetry-cell">
+              <p className="telemetry-label">Endpoints</p>
+              <p className="telemetry-value mono-text">
                 {monitors.up} UP / {monitors.down} DOWN
               </p>
-              <p className="dashboard-kpi-hint">{monitors.pending} pending initial check</p>
+              <p className="telemetry-meta">
+                {monitors.total} total &middot; {monitors.active} active &middot; {monitors.paused}{' '}
+                paused
+                {monitors.pending > 0 ? ` · ${monitors.pending} pending initial check` : ''}
+              </p>
             </div>
 
-            <div className="card dashboard-kpi-slot">
-              <p className="dashboard-kpi-label">Overall Uptime ({range})</p>
-              <p className="dashboard-kpi-value mono-text">
+            <div className="telemetry-cell">
+              <p className="telemetry-label">Uptime ({range})</p>
+              <p className="telemetry-value mono-text">
                 {formatPercentage(overview?.uptimePercentage)}
               </p>
-              <p className="dashboard-kpi-hint">
-                {overview?.checks?.total ?? 0} total checks recorded
+              <p className="telemetry-meta">
+                {overview?.checks?.total ?? 0} checks ({overview?.checks?.up ?? 0} passed)
               </p>
             </div>
 
-            <div className="card dashboard-kpi-slot">
-              <p className="dashboard-kpi-label">Avg Response Time</p>
-              <p className="dashboard-kpi-value mono-text">
+            <div className="telemetry-cell">
+              <p className="telemetry-label">Avg Latency ({range})</p>
+              <p className="telemetry-value mono-text">
                 {formatResponseTime(overview?.avgResponseTimeMs)}
               </p>
-              <p className="dashboard-kpi-hint">
-                {incidentSummary.openCount} open &middot; {incidentSummary.resolvedCount} resolved
-                incidents
+              <p className="telemetry-meta">Across valid check responses</p>
+            </div>
+
+            <div className="telemetry-cell">
+              <p className="telemetry-label">Incidents</p>
+              <p
+                className={`telemetry-value mono-text ${incidentSummary.openCount > 0 ? 'telemetry-value-alert' : ''}`}
+              >
+                {incidentSummary.openCount} Open
               </p>
+              <p className="telemetry-meta">{incidentSummary.resolvedCount} resolved in history</p>
             </div>
           </section>
 
           {monitors.total === 0 ? (
-            <div className="card monitor-state-card">
+            <div className="card state-card">
               <h2>No monitors configured yet</h2>
-              <p className="monitor-helper-text">
+              <p className="dashboard-empty-copy">
                 Add your first HTTP or HTTPS endpoint to start collecting uptime trends, latency
                 metrics, and automated incident history.
               </p>
@@ -201,8 +237,8 @@ export function DashboardPage() {
               </Link>
             </div>
           ) : (
-            <>
-              <div className="dashboard-charts-grid">
+            <div className="dashboard-workspace-grid">
+              <div className="dashboard-trends-col">
                 <TrendLineChart
                   title="Uptime Trend"
                   subtitle={`Availability percentage (${range}, UTC buckets)`}
@@ -226,30 +262,30 @@ export function DashboardPage() {
                 />
               </div>
 
-              <div className="dashboard-activity-grid">
-                <section className="card detail-panel" aria-labelledby="recent-incidents-heading">
-                  <div className="detail-panel-top">
-                    <h2 id="recent-incidents-heading" className="detail-panel-title">
+              <aside className="dashboard-feed-col" aria-label="Operational activity">
+                <section className="card feed-panel" aria-labelledby="recent-incidents-heading">
+                  <div className="feed-panel-header">
+                    <h2 id="recent-incidents-heading" className="feed-panel-title">
                       Recent Incidents
                     </h2>
-                    <Link to="/incidents" className="auth-inline-link">
-                      View all
+                    <Link to="/incidents" className="feed-panel-link">
+                      All incidents &rarr;
                     </Link>
                   </div>
 
                   {incidentSummary.recentIncidents.length === 0 ? (
-                    <p className="monitor-helper-text">No incidents recorded.</p>
+                    <p className="feed-empty-text">No incidents recorded.</p>
                   ) : (
-                    <ul className="dashboard-list">
+                    <ul className="feed-list">
                       {incidentSummary.recentIncidents.map((inc) => (
-                        <li key={inc.id} className="dashboard-list-item">
-                          <div>
-                            <Link to={`/incidents/${inc.id}`} className="dashboard-item-link">
+                        <li key={inc.id} className="feed-row">
+                          <div className="feed-row-main">
+                            <Link to={`/incidents/${inc.id}`} className="feed-row-title">
                               {inc.monitor?.name || 'Monitor'}
                             </Link>
-                            <p className="monitor-helper-text">
-                              Started {formatDateTime(inc.startedAt)} &middot; Duration{' '}
-                              {formatDuration(inc.durationMs)}
+                            <p className="feed-row-meta">
+                              {formatDateTime(inc.startedAt)} &middot;{' '}
+                              <span className="mono-text">{formatDuration(inc.durationMs)}</span>
                             </p>
                           </div>
                           <span
@@ -263,30 +299,27 @@ export function DashboardPage() {
                   )}
                 </section>
 
-                <section className="card detail-panel" aria-labelledby="recent-checks-heading">
-                  <div className="detail-panel-top">
-                    <h2 id="recent-checks-heading" className="detail-panel-title">
-                      Recent Check Activity
+                <section className="card feed-panel" aria-labelledby="recent-checks-heading">
+                  <div className="feed-panel-header">
+                    <h2 id="recent-checks-heading" className="feed-panel-title">
+                      Latest Checks
                     </h2>
-                    <Link to="/monitors" className="auth-inline-link">
-                      Inspect monitors
+                    <Link to="/monitors" className="feed-panel-link">
+                      All monitors &rarr;
                     </Link>
                   </div>
 
                   {recentChecks.length === 0 ? (
-                    <p className="monitor-helper-text">No recent checks recorded.</p>
+                    <p className="feed-empty-text">No recent checks recorded.</p>
                   ) : (
-                    <ul className="dashboard-list">
+                    <ul className="feed-list">
                       {recentChecks.map((check) => (
-                        <li key={check.id} className="dashboard-list-item">
-                          <div>
-                            <Link
-                              to={`/monitors/${check.monitor?.id}`}
-                              className="dashboard-item-link"
-                            >
+                        <li key={check.id} className="feed-row">
+                          <div className="feed-row-main">
+                            <Link to={`/monitors/${check.monitor?.id}`} className="feed-row-title">
                               {check.monitor?.name || 'Monitor'}
                             </Link>
-                            <p className="monitor-helper-text">
+                            <p className="feed-row-meta">
                               {formatDateTime(check.checkedAt)} &middot;{' '}
                               <span className="mono-text">
                                 {formatResponseTime(check.responseTimeMs)}
@@ -299,8 +332,8 @@ export function DashboardPage() {
                     </ul>
                   )}
                 </section>
-              </div>
-            </>
+              </aside>
+            </div>
           )}
         </>
       )}

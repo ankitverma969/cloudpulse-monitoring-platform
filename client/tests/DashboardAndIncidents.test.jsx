@@ -148,7 +148,7 @@ describe('Dashboard, Native SVG Charts & Incident Pages', () => {
     expect(screen.getByRole('img', { name: /Uptime Trend/ })).toBeVisible();
     expect(screen.getByRole('img', { name: /Response Time Trend/ })).toBeVisible();
 
-    await user.selectOptions(screen.getByLabelText('Select analytics date range'), '7d');
+    await user.click(screen.getByRole('button', { name: '7d' }));
     expect(dashboardService.getDashboardRequest).toHaveBeenLastCalledWith({ range: '7d' });
     expect(await screen.findByText('99%')).toBeVisible();
   });

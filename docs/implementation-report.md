@@ -630,3 +630,45 @@
 
 - **Remaining tasks:** Tasks **11–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
 - **Exact next recommended task:** **Task 11** — `Scheduler + incident integration tests` (Plan **Phase 5/8**).
+
+---
+
+## Task 11 Session — Scheduler + Incident Integration Tests (Plan Phase 5/8)
+
+### 1. Task Implemented
+
+- **Task 11:** `Scheduler + incident integration tests` (Plan **Phase 5/8**).
+- No production code changes were required; all scheduler, check execution, and incident lifecycle paths worked as designed.
+
+### 2. Files Created and Modified
+
+- **Created:**
+  - `server/tests/integration/schedulerIncident.test.js`: `6` MongoDB-backed integration tests using `mongodb-memory-server` (`8.0.17`) with `Monitor.syncIndexes()`, `CheckResult.syncIndexes()`, and `Incident.syncIndexes()`, exercising `createMonitorScheduler()` + `executeMonitorCheck()` + `processCheckIncident()` end-to-end with mocked DNS/HTTPS transports.
+- **Modified:**
+  - `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md`: Marked Task 11 complete (`[x]`).
+  - `docs/implementation-report.md`: Appended Task 11 documentation.
+
+### 3. Integration Scenarios Covered
+
+1. **Scheduled execution & persistence:** Due active monitor is discovered, checked, `CheckResult` is persisted, and `Monitor` (`lastStatus`, `lastCheckAt`, `lastResponseTimeMs`, `lastStatusCode`, `consecutiveFailures`) is updated.
+2. **Incident lifecycle (creation, duplicate prevention, recovery, subsequent outage):** Multi-tick progression verifies: 1st failure leaves `0` incidents (`consecutiveFailures = 1`), 2nd failure creates `1` `OPEN` incident, 3rd failure updates the existing `OPEN` incident without duplicates, recovery resolves the `OPEN` incident with `resolvedAt` and `recoveryStatusCode`, and a subsequent 2-failure outage opens a new `OPEN` incident.
+3. **Paused & deleted monitors:** Skipped without HTTP calls, `CheckResult`s, or `Incident`s.
+4. **Failure isolation:** One monitor's `CONNECTION_ERROR` does not prevent other due monitors in the same tick from completing (`UP`).
+5. **Tick overlap protection:** Concurrent `runTick()` calls skip the overlapping tick with `{ skipped: true, reason: 'TICK_IN_PROGRESS', checkedCount: 0 }`.
+6. **Bounded pagination & concurrency:** `batchSize: 2` and `concurrency: 2` across `5` active due monitors processes all `5` monitors while capping concurrent HTTP requests at `<= 2`.
+
+### 4. Tests Executed and Actual Results
+
+- Focused integration tests (`npm exec --workspace server -- vitest run tests/integration/schedulerIncident.test.js`): **Passed** (`1` file, `6` tests passed).
+- `npm run test --workspace server`: **Passed** (`18` files, `101` tests passed).
+- `npm test`: **Passed** (`101` server + `7` client = `108` tests passed).
+- `npm run lint` & `npm run lint --workspace server`: **Passed** (`0` errors, `0` warnings).
+- `npm run format:check`: **Passed**.
+- `npm run build`: **Passed** (server ESM syntax checks + client `vite build`).
+
+### 5. Known Limitations & Next Recommended Task
+
+- **Mocked network transport:** Tests mock DNS `lookup` and Node `httpsTransport` at the network boundary; live external endpoints are not contacted.
+- **Deterministic tick timestamps:** Multi-tick interval tests pass advancing `Date` arguments to `scheduler.runTick(now)` rather than waiting real 5-minute intervals or overriding Mongoose/MongoDB driver timers.
+- **Remaining tasks:** Tasks **12–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
+- **Exact next recommended task:** **Task 12** — `Analytics service (stats, trends, incident summary) with tests` (Plan **Phase 6**).

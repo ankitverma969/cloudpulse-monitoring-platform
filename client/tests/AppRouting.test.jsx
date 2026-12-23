@@ -4,7 +4,18 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AppRoutes } from '../src/App.jsx';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
+import * as dashboardService from '../src/services/dashboardService.js';
+import * as incidentService from '../src/services/incidentService.js';
 import * as monitorService from '../src/services/monitorService.js';
+
+vi.mock('../src/services/dashboardService.js', () => ({
+  getDashboardRequest: vi.fn()
+}));
+
+vi.mock('../src/services/incidentService.js', () => ({
+  listIncidentsRequest: vi.fn(),
+  getIncidentRequest: vi.fn()
+}));
 
 vi.mock('../src/services/monitorService.js', () => ({
   listMonitorsRequest: vi.fn(),
@@ -32,6 +43,29 @@ function renderAtRoute(initialEntry, initialUser = TEST_USER) {
 describe('CloudPulse App Routing Shell', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    dashboardService.getDashboardRequest.mockResolvedValue({
+      overview: {
+        monitors: { total: 0, up: 0, down: 0, pending: 0, active: 0, paused: 0 },
+        checks: { total: 0, up: 0, down: 0 },
+        uptimePercentage: null,
+        avgResponseTimeMs: null
+      },
+      uptimeTrends: { bucketUnit: 'hour', points: [] },
+      responseTimeTrends: { bucketUnit: 'hour', points: [] },
+      incidentSummary: { openCount: 0, resolvedCount: 0, totalCount: 0, recentIncidents: [] },
+      recentChecks: []
+    });
+    incidentService.listIncidentsRequest.mockResolvedValue({
+      incidents: [],
+      pagination: {
+        page: 1,
+        limit: 10,
+        total: 0,
+        totalPages: 0,
+        hasNextPage: false,
+        hasPrevPage: false
+      }
+    });
     monitorService.listMonitorsRequest.mockResolvedValue({
       monitors: [
         {

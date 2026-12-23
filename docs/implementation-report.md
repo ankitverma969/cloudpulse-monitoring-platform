@@ -844,3 +844,41 @@
 - **Mocked API boundary in UI tests:** Automated UI tests mock `monitorService.js` and do not run live browser sessions against a running Express + MongoDB backend.
 - **Remaining tasks:** Tasks **16–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
 - **Exact next recommended task:** **Task 16** — `Dashboard page with SVG charts + incident pages` (Plan **Phase 7**).
+
+---
+
+## Task 16 Session — Dashboard, SVG Charts & Incident Pages (Plan Phase 7)
+
+### 1. Task Implemented
+
+- **Task 16:** `Dashboard page with SVG charts + incident pages` (Plan **Phase 7**).
+
+### 2. Files Created and Modified
+
+- **Created:**
+  - `client/src/services/dashboardService.js`: `getDashboardRequest(params)` (`GET /api/dashboard`).
+  - `client/src/services/incidentService.js`: `listIncidentsRequest(params)` (`GET /api/incidents`) and `getIncidentRequest(id)` (`GET /api/incidents/:id`).
+  - `client/src/components/charts/TrendLineChart.jsx` & `TrendCharts.css`: Accessible native SVG line charts (`viewBox="0 0 600 220"`, `role="img"`, `<title>`, `<desc>`, tooltips) that split contiguous non-null segments so empty/null buckets never render false `100%` or `0ms` lines.
+  - `client/src/pages/IncidentDetailPage.jsx`: Incident timeline, duration, failure count, last failure status/reason, and recovery details with not-found handling.
+  - `client/tests/DashboardAndIncidents.test.jsx`: `4` Vitest + RTL tests covering protected routes, dashboard loading/error/retry/empty states, date-range refetching, SVG chart zero/one/gapped-null rendering, and incident list/filter/detail/not-found workflows.
+- **Modified:**
+  - `client/src/utils/formatters.js`: Added `formatPercentage` and `formatDuration`.
+  - `client/src/pages/DashboardPage.jsx` & `DashboardPage.css`: Real-data KPIs, date-range selector (`24h`/`7d`/`30d`), native SVG charts, recent incidents, and recent check activity.
+  - `client/src/pages/IncidentsPage.jsx` & `IncidentsPage.css`: Paginated incident table with `OPEN`/`RESOLVED` filtering.
+  - `client/src/App.jsx`: Added protected route `/incidents/:id`.
+  - `client/tests/AppRouting.test.jsx`: Added `dashboardService` and `incidentService` mocks.
+  - `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` & `docs/implementation-report.md`.
+
+### 3. Tests Executed and Actual Results
+
+- `npm run test --workspace client`: **Passed** (`6` files, `27` tests passed).
+- `npm test`: **Passed** (`111` server + `27` client = `138` tests passed).
+- `npm run lint`: **Passed**.
+- `npm run format:check`: **Passed**.
+- `npm run build`: **Passed** (server ESM syntax checks + client `vite build`).
+
+### 4. Known Limitations & Next Recommended Task
+
+- **Mocked API boundary in UI tests:** Automated UI tests mock `dashboardService.js` and `incidentService.js`; live browser visual inspection was not performed in this session.
+- **Remaining tasks:** Tasks **17–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
+- **Exact next recommended task:** **Task 17** — `Frontend tests (Vitest + RTL)` (Plan **Phase 8**).

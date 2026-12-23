@@ -4,6 +4,7 @@ import { PublicOnlyRoute } from './components/auth/PublicOnlyRoute.jsx';
 import { AppLayout } from './components/layout/AppLayout.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
+import { IncidentDetailPage } from './pages/IncidentDetailPage.jsx';
 import { IncidentsPage } from './pages/IncidentsPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { MonitorDetailPage } from './pages/MonitorDetailPage.jsx';
@@ -25,6 +26,7 @@ export function AppRoutes() {
           <Route path="/monitors/:id/edit" element={<MonitorFormPage />} />
           <Route path="/monitors/:id" element={<MonitorDetailPage />} />
           <Route path="/incidents" element={<IncidentsPage />} />
+          <Route path="/incidents/:id" element={<IncidentDetailPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

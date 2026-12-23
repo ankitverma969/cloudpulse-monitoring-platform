@@ -29,11 +29,19 @@ export async function connectDatabase(uri = env.mongodbUri) {
   }
 
   const target = sanitizeMongoTarget(uri);
-  await mongoose.connect(uri, {
-    serverSelectionTimeoutMS: 5000
-  });
-  logger.info('Connected to MongoDB', { target });
-  return mongoose.connection;
+  try {
+    await mongoose.connect(uri, {
+      serverSelectionTimeoutMS: 5000
+    });
+    logger.info('Connected to MongoDB', { target });
+    return mongoose.connection;
+  } catch (err) {
+    logger.error('Failed to connect to MongoDB', {
+      target,
+      message: err?.message || 'Unknown database connection error'
+    });
+    throw err;
+  }
 }
 
 export async function disconnectDatabase() {

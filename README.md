@@ -120,6 +120,15 @@ All commands below match the actual scripts defined in [`package.json`](package.
 
 ---
 
+## Troubleshooting Local Development
+
+- **Missing or invalid `.env` variables:** Ensure `.env` exists at the repository root (copied from `.env.example`) with `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `CORS_ORIGIN=http://localhost:5173`.
+- **MongoDB connection failure (`Failed to connect to MongoDB`):** Verify your MongoDB Atlas IP access list and credentials in `MONGODB_URI`, or start the optional local container with `docker compose up -d` when using `mongodb://127.0.0.1:27017/cloudpulse`.
+- **CORS or CSRF errors in browser:** Confirm `CORS_ORIGIN` includes `http://localhost:5173` and `COOKIE_SECURE=false`, `COOKIE_SAME_SITE=lax` for local HTTP development.
+- **Port already in use (`3000` or `5173`):** Stop any lingering Node/Vite processes or update `PORT` (and `client/vite.config.js` proxy target) accordingly.
+
+---
+
 ## Documentation
 
 - **API Reference:** [`docs/API.md`](docs/API.md) — Implemented endpoints, query/body schemas, response envelopes, pagination, and error formats.

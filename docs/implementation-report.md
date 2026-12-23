@@ -882,3 +882,36 @@
 - **Mocked API boundary in UI tests:** Automated UI tests mock `dashboardService.js` and `incidentService.js`; live browser visual inspection was not performed in this session.
 - **Remaining tasks:** Tasks **17–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
 - **Exact next recommended task:** **Task 17** — `Frontend tests (Vitest + RTL)` (Plan **Phase 8**).
+
+---
+
+## Task 17 Session — Frontend Test Coverage Strengthening (Plan Phase 8)
+
+### 1. Task Implemented
+
+- **Task 17:** `Frontend tests (Vitest + RTL)` (Plan **Phase 8**).
+- No production code changes were required; audit of Tasks 14–16 tests identified missing coverage for utility formatters, API error extraction, form validation edge cases, `DeleteMonitorDialog` keyboard/error handling, stale request protection, pagination, and optional/missing API fields.
+
+### 2. Files Created and Modified
+
+- **Created:**
+  - `client/tests/UtilitiesAndForms.test.jsx`: `4` tests covering `formatDateTime`, `formatResponseTime`, `formatPercentage`, `formatDuration`, `getMonitorId`, `extractApiErrorMessage`, `MonitorForm` validation edge cases (invalid protocol, embedded credentials, status codes, interval, timeout, `POST` body, duplicate submit guard), and `DeleteMonitorDialog` `Escape` dismissal + error alert.
+  - `client/tests/WorkflowEdgeCases.test.jsx`: `3` tests covering `MonitorsPage` filtering + pagination + stale-response protection, `IncidentsPage` error/retry + pagination + deleted-monitor fallback, and `DashboardPage` null/optional fields.
+- **Modified:**
+  - `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md`: Marked Task 17 complete (`[x]`).
+  - `docs/implementation-report.md`: Appended Task 17 documentation.
+
+### 3. Tests Executed and Actual Results
+
+- Focused new tests (`npm exec --workspace client -- vitest run tests/UtilitiesAndForms.test.jsx tests/WorkflowEdgeCases.test.jsx`): **Passed** (`2` files, `7` tests passed).
+- `npm run test --workspace client`: **Passed** (`8` files, `34` tests passed).
+- `npm test`: **Passed** (`111` server + `34` client = `145` tests passed).
+- `npm run lint`: **Passed**.
+- `npm run format:check`: **Passed**.
+- `npm run build`: **Passed** (server ESM syntax checks + client `vite build`).
+
+### 4. Known Limitations & Next Recommended Task
+
+- **Mocked network boundaries:** Frontend Vitest + RTL suites mock service modules / Axios adapters rather than running a real browser (Cypress/Playwright) against a live Express + MongoDB server.
+- **Remaining tasks:** Tasks **18–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
+- **Exact next recommended task:** **Task 18** — `README, API.md, ARCHITECTURE.md, SECURITY.md, deployment notes` (Plan **Phase 8**).

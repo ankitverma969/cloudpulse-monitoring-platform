@@ -1,26 +1,52 @@
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { useAuth } from '../../hooks/useAuth.js';
 import { Sidebar } from './Sidebar.jsx';
 import './AppLayout.css';
 
-const ROUTE_TITLES = [
-  { prefix: '/dashboard', label: 'Dashboard' },
-  { prefix: '/monitors/new', label: 'Create Monitor' },
-  { prefix: '/monitors', label: 'Monitors' },
-  { prefix: '/incidents', label: 'Incidents' }
-];
-
-function resolveSectionLabel(pathname) {
-  const match = ROUTE_TITLES.find((item) => pathname.startsWith(item.prefix));
-  return match ? match.label : 'CloudPulse';
+function resolveBreadcrumbs(pathname) {
+  if (pathname.startsWith('/monitors/new')) {
+    return [
+      { label: 'Monitors', to: '/monitors' },
+      { label: 'New Monitor', to: null }
+    ];
+  }
+  if (/^\/monitors\/[^/]+\/edit/.test(pathname)) {
+    const id = pathname.split('/')[2];
+    return [
+      { label: 'Monitors', to: '/monitors' },
+      { label: 'Monitor', to: `/monitors/${id}` },
+      { label: 'Edit', to: null }
+    ];
+  }
+  if (/^\/monitors\/[^/]+/.test(pathname)) {
+    return [
+      { label: 'Monitors', to: '/monitors' },
+      { label: 'Details', to: null }
+    ];
+  }
+  if (pathname.startsWith('/monitors')) {
+    return [{ label: 'Monitors', to: null }];
+  }
+  if (/^\/incidents\/[^/]+/.test(pathname)) {
+    return [
+      { label: 'Incidents', to: '/incidents' },
+      { label: 'Details', to: null }
+    ];
+  }
+  if (pathname.startsWith('/incidents')) {
+    return [{ label: 'Incidents', to: null }];
+  }
+  if (pathname.startsWith('/dashboard')) {
+    return [{ label: 'Dashboard', to: null }];
+  }
+  return [{ label: 'Overview', to: null }];
 }
 
 export function AppLayout() {
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const { pathname } = useLocation();
-  const { user } = useAuth();
-  const currentSection = resolveSectionLabel(pathname);
+  const breadcrumbs = resolveBreadcrumbs(pathname);
+  const isOnCreatePage = pathname.startsWith('/monitors/new');
 
   useEffect(() => {
     if (!isMobileNavOpen) {
@@ -71,19 +97,39 @@ export function AppLayout() {
               </svg>
             </button>
 
-            <span className="topbar-section">{currentSection}</span>
+            <nav className="topbar-breadcrumbs" aria-label="Breadcrumb">
+              <Link to="/dashboard" className="topbar-crumb-root">
+                CloudPulse
+              </Link>
+              {breadcrumbs.map((crumb) => (
+                <span key={crumb.label} className="topbar-crumb-item">
+                  <span className="topbar-crumb-sep" aria-hidden="true">
+                    /
+                  </span>
+                  {crumb.to ? (
+                    <Link to={crumb.to} className="topbar-crumb-link">
+                      {crumb.label}
+                    </Link>
+                  ) : (
+                    <span className="topbar-crumb-current" aria-current="page">
+                      {crumb.label}
+                    </span>
+                  )}
+                </span>
+              ))}
+            </nav>
           </div>
 
           <div className="topbar-right">
-            {user?.name ? (
-              <span className="topbar-user-chip" title={user.email}>
-                <span className="topbar-status-dot" aria-hidden="true" />
-                <span>{user.name}</span>
-              </span>
+            <span className="topbar-engine-pill">
+              <span className="topbar-status-dot" aria-hidden="true" />
+              <span>5m check cadence</span>
+            </span>
+            {!isOnCreatePage ? (
+              <Link to="/monitors/new" className="btn btn-primary btn-sm">
+                New Monitor
+              </Link>
             ) : null}
-            <Link to="/monitors/new" className="btn btn-primary btn-sm">
-              New Monitor
-            </Link>
           </div>
         </header>
 

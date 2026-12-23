@@ -714,3 +714,50 @@
 - **UTC bucket alignment:** Trend buckets are aligned to UTC hours/days rather than per-user local timezones.
 - **Remaining tasks:** Tasks **13–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
 - **Exact next recommended task:** **Task 13** — `Dashboard, history, incident routes with pagination` (Plan **Phase 6**).
+
+---
+
+## Task 13 Session — Dashboard, History & Incident APIs (Plan Phase 6)
+
+### 1. Task Implemented
+
+- **Task 13:** `Dashboard, history, incident routes with pagination` (Plan **Phase 6**).
+
+### 2. Files Created and Modified
+
+- **Created:**
+  - `server/src/services/history.service.js`: Exports `assertOwnedMonitorIfProvided()` and `listCheckHistory(userId, query)`.
+  - `server/src/services/dashboard.service.js`: Exports `getDashboardData(userId, query)`.
+  - `server/src/validators/analytics.validator.js`: Zod schemas `dashboardQuerySchema`, `checkHistoryQuerySchema`, `listIncidentsQuerySchema`, and `incidentIdParamSchema`.
+  - `server/src/controllers/dashboard.controller.js`, `server/src/controllers/history.controller.js`, `server/src/controllers/incident.controller.js`: Thin authenticated controllers delegating to services.
+  - `server/src/routes/dashboard.routes.js`, `server/src/routes/check.routes.js`, `server/src/routes/incident.routes.js`.
+  - `server/tests/integration/analyticsRoutes.test.js`: `5` Supertest + MongoDB-backed integration tests covering authentication, empty dashboard, populated dashboard + query validation + user isolation, paginated/filtered check history + 30-day TTL retention, and paginated/filtered incidents + detail lookup.
+- **Modified:**
+  - `server/src/services/incident.service.js`: Added `listIncidents(userId, query)` and `getIncidentById(userId, incidentId)`.
+  - `server/src/routes/monitor.routes.js`: Added `GET /api/monitors/:id/checks`.
+  - `server/src/routes/index.js`: Mounted `/dashboard`, `/checks`, and `/incidents`.
+  - `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md`: Marked Task 13 complete (`[x]`).
+  - `docs/implementation-report.md`: Appended Task 13 documentation.
+
+### 3. API Endpoints & Conventions
+
+- `GET /api/dashboard` — Query params: `range` (`24h` | `7d` | `30d`), `from`, `to`, `bucket` (`hour` | `day`), `monitorId`, `recentIncidentsLimit` (`1..50`), `recentChecksLimit` (`1..50`). Returns `{ success: true, data: { overview, uptimeTrends, responseTimeTrends, incidentSummary, recentChecks } }`.
+- `GET /api/checks` & `GET /api/monitors/:id/checks` — Query params: `page` (`>= 1`), `limit` (`1..100`, default `20`), `monitorId`, `status` (`UP` | `DOWN`), `range`, `from`, `to`. Returns `{ success: true, data: { checks, pagination, retention } }` ordered by `{ checkedAt: -1, _id: -1 }`.
+- `GET /api/incidents` — Query params: `page` (`>= 1`), `limit` (`1..100`, default `20`), `status` (`OPEN` | `RESOLVED`), `monitorId`, `from`, `to`. Returns `{ success: true, data: { incidents, pagination } }` ordered by `{ startedAt: -1, _id: -1 }`.
+- `GET /api/incidents/:id` — Returns `{ success: true, data: { incident } }` with populated monitor context and `durationMs`.
+- **Ownership & Validation:** All routes require `authenticateToken`. Invalid ObjectIds or invalid query parameters return `400 VALIDATION_ERROR`; nonexistent or non-owned monitors/incidents return `404`.
+
+### 4. Tests Executed and Actual Results
+
+- Focused API tests (`npm exec --workspace server -- vitest run tests/integration/analyticsRoutes.test.js`): **Passed** (`1` file, `5` tests passed).
+- `npm run test --workspace server`: **Passed** (`20` files, `111` tests passed).
+- `npm test`: **Passed** (`111` server + `7` client = `118` tests passed).
+- `npm run lint`: **passed**.
+- `npm run format:check`: **passed**.
+- `npm run build`: **passed** (server ESM syntax checks + client `vite build`).
+
+### 5. Known Limitations & Next Recommended Task
+
+- **30-day check history ceiling:** `listCheckHistory` defaults to the 30-day TTL window and sets `retention.historyTruncatedByRetention: true` when an explicit `from` date predates the 30-day cutoff.
+- **Remaining tasks:** Tasks **14–19** in `.code0/tasks/6b2b9e499fdaa47ee654b2b5.md` remain `[ ]` pending.
+- **Exact next recommended task:** **Task 14** — `Auth context, axios interceptors (401 refresh, withCredentials), auth pages` (Plan **Phase 7**).

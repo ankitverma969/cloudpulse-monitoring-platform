@@ -1,5 +1,9 @@
 import { INCIDENT_STATUSES, MONITOR_STATUSES } from '../models/constants.js';
 import { Incident } from '../models/index.js';
+import { ApiError } from '../utils/apiError.js';
+import { buildPaginationMeta, getPaginationParams } from '../utils/pagination.js';
+import { resolveDateWindow } from './analytics.service.js';
+import { assertOwnedMonitorIfProvided } from './history.service.js';
 
 export const INCIDENT_FAILURE_THRESHOLD = 2;
 
@@ -160,4 +164,97 @@ export async function processCheckIncident({ monitor, checkResult }) {
   }
 
   return { action: 'NONE', incident: null };
+}
+
+function formatIncidentRecord(doc) {
+  const monitorInfo =
+    doc.monitorId && typeof doc.monitorId === 'object' && doc.monitorId._id
+      ? {
+          id: String(doc.monitorId._id),
+          name: doc.monitorId.name,
+          url: doc.monitorId.url,
+          method: doc.monitorId.method,
+          isActive: doc.monitorId.isActive
+        }
+      : {
+          id: String(doc.monitorId),
+          name: null,
+          url: null,
+          method: null,
+          isActive: null
+        };
+
+  return {
+    id: String(doc._id),
+    monitor: monitorInfo,
+    status: doc.status,
+    startedAt: doc.startedAt,
+    resolvedAt: doc.resolvedAt,
+    durationMs: getIncidentDurationMs(doc),
+    failureCount: doc.failureCount,
+    failureReason: doc.failureReason,
+    lastFailureStatusCode: doc.lastFailureStatusCode,
+    recoveryStatusCode: doc.recoveryStatusCode,
+    resolutionNote: doc.resolutionNote,
+    createdAt: doc.createdAt,
+    updatedAt: doc.updatedAt
+  };
+}
+
+/**
+ * List paginated incidents scoped to the authenticated user, ordered newest first
+ * with deterministic _id tie-breaker.
+ */
+export async function listIncidents(userId, query = {}) {
+  await assertOwnedMonitorIfProvided(userId, query.monitorId);
+
+  const { page, limit, skip } = getPaginationParams({
+    page: query.page,
+    limit: query.limit
+  });
+
+  const filter = { userId };
+  if (query.status) {
+    filter.status = query.status;
+  }
+  if (query.monitorId) {
+    filter.monitorId = query.monitorId;
+  }
+  if (query.from !== undefined || query.to !== undefined) {
+    const window = resolveDateWindow({
+      from: query.from,
+      to: query.to
+    });
+    filter.startedAt = { $gte: window.from, $lt: window.to };
+  }
+
+  const [incidents, total] = await Promise.all([
+    Incident.find(filter)
+      .sort({ startedAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate('monitorId', 'name url method isActive')
+      .lean(),
+    Incident.countDocuments(filter)
+  ]);
+
+  return {
+    incidents: incidents.map(formatIncidentRecord),
+    pagination: buildPaginationMeta({ page, limit, total })
+  };
+}
+
+/**
+ * Fetch a single incident by ID scoped to the authenticated user.
+ */
+export async function getIncidentById(userId, incidentId) {
+  const incident = await Incident.findOne({ _id: incidentId, userId })
+    .populate('monitorId', 'name url method isActive')
+    .lean();
+
+  if (!incident) {
+    throw ApiError.notFound('Incident not found');
+  }
+
+  return formatIncidentRecord(incident);
 }

@@ -85,3 +85,23 @@
 
 - **Isolated test database & controlled targets:** Live API QA and 15-minute runtime checks used an isolated `MongoMemoryServer` (`8.0.17`) and a controlled local HTTP target server (DNS/loopback transport mocked to route synthetic `.example.com` hosts to the local target) so real user data and external infrastructure were never touched.
 - **No defects requiring production code fixes** were exposed by the 47 API/DB checks or 15 browser E2E checks.
+
+---
+
+## 6. Live Dev-Server Investigation & Root-Cause Findings (`hpvankitverma@gmail.com`)
+
+After registering the 5 public HTTPS edge-case monitors on the local dev database (`mongodb://127.0.0.1:27017/cloudpulse`) and observing for 15 minutes (`09:32:42Z`–`09:47:42Z`):
+
+1. **Final `DOWN` Monitor Identification:**
+   - At `t=15m` (`09:47:42Z`), the `1` `DOWN` monitor was intentionally **`Test Incident Trigger (404 vs 200)`** (`6b2ce6b9a9f1ed26a7d5478a`, `https://jsonplaceholder.typicode.com/posts/999999`, `lastStatusCode: 404`, `errorCategory: HTTP_STATUS_MISMATCH`).
+   - The pre-existing user monitor **`Test Health`** (`6b2be71723827415d5b750df`, `https://www.metaseal.live/health`) remained **`UP`** (`200`, `702 ms`, `consecutiveFailures: 0`) throughout the entire 15-minute window.
+   - _(Note: Subsequent to `t=15m`, at `09:48:00Z`–`09:49:00Z`, `Test GET Web (200)` (`https://example.com`) also hit two consecutive external `10,009–10,017 ms` `TIMEOUT`s and opened `6b2cea96ff3534b7801d2148`.)_
+2. **`Test POST Payload (201)` Initial Timeout (`10,007 ms` at `09:32:30.570Z`):**
+   - **Root Cause:** Transient external latency on `jsonplaceholder.typicode.com/posts` exceeding the `10,000 ms` `timeoutMs` (not a `POST` body/header bug). All `16` subsequent scheduled `POST` checks succeeded with `201 Created` (`559–1055 ms`), resetting `consecutiveFailures` to `0`.
+   - **Regression Test Added:** `checkExecution.service.test.js` now explicitly verifies `POST` method, custom `X-CloudPulse-Check` header, `Content-Length`, JSON body transmission, `201` evaluation, and `TIMEOUT` → `DOWN` mapping.
+3. **404 Threshold, Duplicate Prevention & Auto-Resolution:**
+   - `Test Incident Trigger (404 vs 200)` opened `1` `OPEN` incident (`6b2ce708ff3534b7801d2145`) on its 2nd consecutive failure (`09:34:00Z`) and incremented `failureCount` to `17` across subsequent failures with **zero duplicate `OPEN` incidents**.
+   - `Test GET Web (200)` opened a transient timeout incident (`6b2ce802ff3534b7801d2146`) at `09:38:00Z` (`failureCount: 3`) and **auto-resolved** it at `09:40:00Z` (`status: RESOLVED`, `recoveryStatusCode: 200`).
+4. **Database Check Reconciliation (`325` → `337`):**
+   - At `t=15m` (`09:47:42Z`), Dashboard reported `325` checks. Inspecting MongoDB at `09:49:20Z` (`2` scheduler ticks later across `6` active monitors = `+12` checks) showed `252 + 17 + 17 + 17 + 17 + 17 = 337` persisted `CheckResult` documents (`totalChecksAllTime === totalChecks24h === 337`), confirming zero dropped writes.
+5. **Cleanup Policy:** All `5` QA-created monitors remain identifiable (`Test ...` prefix) in the local dev DB pending explicit user authorization before deletion; `Test Health` was untouched.

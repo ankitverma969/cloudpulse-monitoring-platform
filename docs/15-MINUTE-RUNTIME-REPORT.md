@@ -40,3 +40,15 @@
 | 13  | `08:28:39.812Z` | `up`   | `200` | `200` (`6`) | `200` (`26`)  | `connected`    | `18`   | `0`      | `1`          | `129.1`  | `53.3`    | `0`    |
 | 14  | `08:29:39.788Z` | `up`   | `200` | `200` (`4`) | `401` (`5`)   | `connected`    | `19`   | `0`      | `1`          | `129.2`  | `53.9`    | `0`    |
 | 15  | `08:30:39.795Z` | `up`   | `200` | `200` (`4`) | `401` (`5`)   | `connected`    | `20`   | `0`      | `1`          | `129.3`  | `53.9`    | `0`    |
+
+---
+
+## 3. Live Local Dev-Server 15-Minute Run (`hpvankitverma@gmail.com`, `09:32:42Z`–`09:47:42Z`)
+
+- **Monitors Monitored:** `6` total (`Test Health` pre-existing + `5` QA edge-case monitors at `intervalMinutes: 1`).
+- **API & Scheduler Stability:** `/api/health` and `/api/dashboard?range=24h` returned **`200` on all `16 / 16` observations**; `totalChecks` incremented cleanly by `+6/min` (`240 → 325` at `t=15m`, reconciling to `337` in MongoDB 2 ticks later).
+- **Root-Cause Status:**
+  - `Test Incident Trigger (404 vs 200)` accounted for the expected `DOWN` state (`404 HTTP_STATUS_MISMATCH`, `1` `OPEN` incident with `failureCount: 17`, zero duplicates).
+  - `Test POST Payload (201)` initial `10,007 ms` `TIMEOUT` was a transient external delay; all `16` subsequent scheduled checks returned `201` (`UP`).
+  - `Test GET Web (200)` experienced transient external `TIMEOUT`s (`09:38Z` opened & `09:40Z` auto-resolved; later `09:48Z`–`09:49Z` opened a second `OPEN` incident post-window).
+  - Note: `feStatus` check to `127.0.0.1:5173` returned `-1` in the Node script because Vite binds to `localhost` (`::1` on Windows); `http://localhost:5173/` was separately verified `HTTP 200`.

@@ -4,11 +4,11 @@ import { parseDurationToMs } from './jwt.js';
 export const REFRESH_COOKIE_NAME = 'cloudpulse_refresh_token';
 export const CSRF_COOKIE_NAME = 'cloudpulse_csrf_token';
 
-function buildBaseCookieOptions(config) {
+function buildBaseCookieOptions(config, path = config.cookies.path) {
   const options = {
     secure: config.cookies.secure,
     sameSite: config.cookies.sameSite,
-    path: config.cookies.path
+    path
   };
 
   if (config.cookies.domain) {
@@ -20,7 +20,7 @@ function buildBaseCookieOptions(config) {
 
 export function getRefreshCookieOptions(config = env) {
   return {
-    ...buildBaseCookieOptions(config),
+    ...buildBaseCookieOptions(config, config.cookies.path),
     httpOnly: true,
     maxAge: parseDurationToMs(config.jwt.refreshExpiresIn)
   };
@@ -28,7 +28,7 @@ export function getRefreshCookieOptions(config = env) {
 
 export function getCsrfCookieOptions(config = env) {
   return {
-    ...buildBaseCookieOptions(config),
+    ...buildBaseCookieOptions(config, '/'),
     httpOnly: false,
     maxAge: parseDurationToMs(config.jwt.refreshExpiresIn)
   };
@@ -40,7 +40,12 @@ export function setAuthCookies(res, refreshToken, csrfToken, config = env) {
 }
 
 export function clearAuthCookies(res, config = env) {
-  const baseOptions = buildBaseCookieOptions(config);
-  res.clearCookie(REFRESH_COOKIE_NAME, { ...baseOptions, httpOnly: true });
-  res.clearCookie(CSRF_COOKIE_NAME, { ...baseOptions, httpOnly: false });
+  res.clearCookie(REFRESH_COOKIE_NAME, {
+    ...buildBaseCookieOptions(config, config.cookies.path),
+    httpOnly: true
+  });
+  res.clearCookie(CSRF_COOKIE_NAME, {
+    ...buildBaseCookieOptions(config, '/'),
+    httpOnly: false
+  });
 }

@@ -1,178 +1,267 @@
-# CloudPulse — Cloud Infrastructure & API Reliability Monitoring Platform
+# CloudPulse — Website & API Uptime Monitoring Platform
 
-CloudPulse is a full-stack **MERN** (MongoDB, Express.js, React, Node.js) API reliability and uptime monitoring platform built strictly with **JavaScript ES modules** (`.js` / `.jsx`) and **plain custom CSS**. It helps developers and teams monitor HTTP/HTTPS endpoints, inspect latency and uptime trends, and automatically track outages from detection through recovery.
-
----
-
-## Key Features & Core Workflows
-
-- **Authentication & Session Security:** User registration and login with `bcryptjs` password hashing, short-lived JWT access tokens (`15m`) kept in memory on the frontend, `HttpOnly` refresh cookies (`7d`) with server-side `RefreshSession` SHA-256 hashing, token rotation + reuse detection, CSRF protection, and in-memory auth rate limiting.
-- **Monitor CRUD & Immediate Checks:** Create, list, filter, search, edit, pause, resume, and delete HTTP/HTTPS monitors with strict user-ownership isolation (`userId`). Creating a monitor executes an immediate SSRF-safe health check.
-- **SSRF-Safe Health Checks:** Validates URLs, blocks localhost/metadata hostnames and non-HTTP administrative ports, resolves all `A`/`AAAA` records, blocks private/reserved IPv4 & IPv6 ranges (including IPv4-mapped IPv6), pins the validated IP to the socket while preserving `Host` and TLS SNI, manually revalidates up to `2` redirect hops, and enforces configurable timeouts and a `1 MiB` response-size limit.
-- **Automated Scheduling & Concurrency Control:** Single-process `node-cron` scheduler (`* * * * *`) queries active monitors in bounded keyset-paginated batches (`100` per batch, `10` concurrent checks) and prevents overlapping ticks or per-monitor concurrent checks.
-- **Incident Lifecycle:** Automatically opens an `OPEN` incident after **2 consecutive failed checks** (enforced by a MongoDB partial unique index preventing duplicate `OPEN` incidents per monitor) and automatically resolves it on the first `UP` check.
-- **Dashboard, Native SVG Charts & History:** Aggregated uptime percentage, average response time, UTC-bucketed native SVG trend charts (preserving `null` gaps rather than fabricating `100%`), recent check activity, and paginated check/incident histories.
+**CloudPulse** is a full-stack **MERN** (MongoDB, Express.js, React, Node.js) web application that automatically checks whether your websites and APIs are online, measures how fast they respond, and records outages from start to recovery.
 
 ---
 
-## Technology Stack
+## What Problem Does CloudPulse Solve?
 
-- **Backend:** Node.js (ES modules), Express.js, Mongoose, MongoDB Atlas (primary) / MongoDB, Zod, `node-cron`, `bcryptjs`, `jsonwebtoken`, `helmet`, `cors`, `cookie-parser`, `express-rate-limit`
-- **Frontend:** React 19, Vite, React Router, Axios, plain custom CSS with CSS custom properties
-- **Quality & Testing:** Vitest, Supertest, `mongodb-memory-server`, React Testing Library, ESLint, Prettier
+Imagine you run an **online store**. If your storefront or checkout API goes down at 2:00 AM, customers see errors and you lose sales — often before anyone on your team notices.
+
+CloudPulse acts as an automated watchdog for your web services:
+
+- **For Website & Business Owners:** Know whether your site is currently **UP** or **DOWN**, how fast it loads, and when outages occurred.
+- **For Developers & DevOps Teams:** Track HTTP status codes, response latency trends, and multi-failure incidents across multiple endpoints in one dashboard.
 
 ---
 
-## Project Structure
+## How CloudPulse Works (Step-by-Step)
 
-```text
-cloudpulse-monitoring-platform/
-├── client/                  # React + Vite frontend (@cloudpulse/client)
-│   ├── src/
-│   │   ├── components/      # Layout, auth route guards, monitor forms/dialogs, SVG charts
-│   │   ├── context/         # AuthContext (in-memory session state)
-│   │   ├── hooks/           # useAuth hook
-│   │   ├── pages/           # Login, Register, Dashboard, Monitors, MonitorForm, Detail, Incidents
-│   │   ├── services/        # Axios client (401 refresh interceptor) & API service modules
-│   │   └── utils/           # Date, duration, percentage, and latency formatters
-│   ├── styles/              # Global custom CSS variables & shared tokens
-│   └── tests/               # Vitest + React Testing Library test suites
-├── server/                  # Express + Mongoose backend (@cloudpulse/server)
-│   ├── src/
-│   │   ├── config/          # Constants, Zod-validated env config, Mongoose connection
-│   │   ├── controllers/     # Thin HTTP request/response handlers
-│   │   ├── jobs/            # node-cron monitor scheduler
-│   │   ├── middleware/      # Auth, CSRF, rate limiting, Zod validation, error handling
-│   │   ├── models/          # User, Monitor, CheckResult, Incident, RefreshSession
-│   │   ├── routes/          # /api/health, /api/auth, /api/monitors, /api/dashboard, /api/checks, /api/incidents
-│   │   ├── services/        # Auth, monitor, check execution, incident, analytics, history, dashboard
-│   │   ├── utils/           # ApiError, cookies, jwt, logger, pagination, SSRF protection modules
-│   │   └── validators/      # Zod request schemas
-│   └── tests/               # Unit & Supertest/MongoMemoryServer integration tests
-├── docs/                    # API, Architecture, Security, and Implementation Reports
-├── .env.example             # Environment variable template (placeholders only)
-├── docker-compose.yml       # Optional local MongoDB 7 convenience container
-└── package.json             # Root npm workspace scripts
+CloudPulse separates **actions you take** from **work CloudPulse runs automatically in the background**:
+
+1. **You sign up and log in** to your private CloudPulse workspace.
+2. **You add a website or API URL** (for example, `https://api.yourshop.com/health`) and choose how often to check it (default: **every 5 minutes**).
+3. **CloudPulse runs an immediate check** right when you create the monitor, then **automatically checks it on schedule** in the background.
+4. **Each check records** whether the endpoint is **UP** or **DOWN**, the HTTP status code (such as `200 OK`), and the response time in milliseconds (`ms`).
+5. **The dashboard visualizes** your live endpoint status, uptime percentage, response-time trends, and recent check history.
+6. **If a check fails twice in a row**, CloudPulse automatically opens an **Incident** (avoiding false alarms from a single brief network hiccup).
+7. **When the endpoint recovers** and passes a subsequent check, CloudPulse automatically marks the incident **Resolved**.
+
+### End-to-End Workflow Diagram
+
+```mermaid
+flowchart LR
+  U1["User: Register & Sign In"] --> U2["User: Add Website / API Monitor"]
+  U2 --> A1["Auto: Immediate Health Check"]
+  A1 --> A2["Auto: Save CheckResult & Update Status"]
+  A2 --> S1["Auto: Scheduled Check Every 5m (node-cron)"]
+  S1 --> A2
+  A2 --> U3["User: View Dashboard, Trends & History"]
+  A2 -->|"2 Consecutive Failures"| I1["Auto: Open Incident"]
+  I1 -->|"First Successful Check"| I2["Auto: Resolve Incident"]
 ```
 
 ---
 
-## Prerequisites & Local Setup
+## Visual Walkthrough: Dashboard, Metrics & Screenshots
 
-- **Node.js** `>= 20` and **npm** `>= 10`
-- **MongoDB Atlas** cluster (primary target) or local MongoDB (`docker-compose.yml` is included as an optional convenience)
+### Understanding Dashboard Metrics & Graphs
 
-### 1. Install Dependencies
+| Metric / Term          | Plain-English Meaning                                                                                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **UP / DOWN**          | **UP** means the endpoint responded within the timeout with an expected HTTP status code (e.g., `200`). **DOWN** means it timed out, failed to connect, or returned an unexpected status (e.g., `500`). |
+| **Pending / Paused**   | **Pending** means no check has completed yet. **Paused** means you temporarily turned off scheduled checks for that monitor.                                                                            |
+| **Uptime (%)**         | The percentage of completed checks that succeeded (`UP`) in the selected window (`24h`, `7d`, or `30d`). Empty time buckets are kept blank rather than faked as `100%`.                                 |
+| **Response Time (ms)** | How long the endpoint took to reply, in milliseconds (`1,000 ms = 1 second`). **Rising** lines indicate slowing performance; **falling** lines indicate faster responses.                               |
+| **Check History**      | A paginated log of every individual check (status, HTTP code, latency, error category), automatically retained for **30 days**.                                                                         |
+| **Incidents**          | Outage records opened automatically after **2 consecutive failures** and closed automatically when the endpoint recovers.                                                                               |
+
+### Application Screenshots
+
+All screenshots below were captured from the live local Vite + Express + MongoDB application (`docs/screenshots/`):
+
+![CloudPulse Monitoring Dashboard](docs/screenshots/dashboard-desktop.png)
+_Monitoring Dashboard (Desktop): Displays live UP/DOWN counts, 24h uptime percentage, average latency, open/resolved incident counts, UTC-bucketed Uptime & Response Time SVG charts, and paginated Latest Checks._
+
+![CloudPulse Monitors List](docs/screenshots/monitors-desktop.png)
+_Monitors Page (Desktop): Search and filter endpoints by health (`UP`/`DOWN`) or state (`Active`/`Paused`), inspect latest latency and check timestamps, or pause, edit, and delete monitors._
+
+![CloudPulse Monitor Detail](docs/screenshots/monitor-detail-desktop.png)
+_Monitor Detail & Check History (Desktop): Shows endpoint configuration (method, interval, timeout, expected status codes) alongside a paginated 30-day check execution log._
+
+![CloudPulse Create Monitor](docs/screenshots/monitor-create-desktop.png)
+_Create Monitor Form (Desktop): Configure target URL, HTTP method (`GET`/`POST`/`HEAD`), expected status codes, check interval, timeout, and non-sensitive custom headers._
+
+![CloudPulse Incidents](docs/screenshots/incidents-desktop.png)
+_Incidents Page (Desktop): Tracks automated outage records filtered by `OPEN` or `RESOLVED` status with failure counts and recovery timestamps._
+
+![CloudPulse Login](docs/screenshots/login-desktop.png)
+_Sign In Page (Desktop): Clean, focused authentication screen backed by in-memory JWT access tokens and `HttpOnly` refresh cookies._
+
+- **Mobile Responsive Views (`390x844`):** [Dashboard Mobile](docs/screenshots/dashboard-mobile.png) · [Monitors Mobile](docs/screenshots/monitors-mobile.png) · [Monitor Detail Mobile](docs/screenshots/monitor-detail-mobile.png)
+
+---
+
+## System Architecture & Incident Lifecycle
+
+### System Architecture
+
+```mermaid
+flowchart LR
+  Browser["React + Vite Frontend (client/)"] -->|"Bearer Token (Memory) + HttpOnly Cookie"| API["Express.js API (/api/*)"]
+  API --> MW["Auth, CSRF, Rate Limit & Zod Validation"]
+  MW --> Services["Domain Services (monitor, checkExecution, incident, analytics)"]
+  Services --> DB[("MongoDB Atlas / Mongoose")]
+  Cron["node-cron Scheduler (* * * * *)"] -->|"Batches of 100, Concurrency 10"| Exec["executeMonitorCheck()"]
+  Exec --> SSRF["SSRF-Safe HTTP Client (DNS Check + IP Pin + Redirect Validation)"]
+  SSRF --> Targets["Monitored Websites & APIs"]
+  Exec --> Services
+```
+
+### Incident Lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> UP: Monitor Created (Immediate Check Passes)
+  UP --> SingleFailure: 1st Failed Check (No Incident Created)
+  SingleFailure --> UP: Next Check Passes (Failures Reset to 0)
+  SingleFailure --> OpenIncident: 2nd Consecutive Failure (OPEN Incident Created)
+  OpenIncident --> OpenIncident: Additional Failures (Same Incident Updated)
+  OpenIncident --> ResolvedIncident: First Successful Check (RESOLVED + Timestamp)
+  ResolvedIncident --> UP: Normal Monitoring Resumes
+```
+
+---
+
+## Getting Started (Local Setup)
+
+### 1. Prerequisites
+
+Before running commands, make sure you have:
+
+- **Node.js** `20+` and **npm** `10+`
+- **MongoDB**: Either a free **MongoDB Atlas** cluster (primary target) **or** Docker Desktop if you want to run MongoDB locally via the included `docker-compose.yml`
+
+### 2. Install Dependencies
+
+Clone the repository and install all workspace dependencies from the project root:
 
 ```bash
 npm install
 ```
 
-### 2. Configure Environment Variables
+### 3. Configure Environment Variables
 
-Copy `.env.example` to `.env` (never commit `.env` to Git):
+Copy the template file [`.env.example`](.env.example) to `.env` in the repository root (never commit `.env` to Git):
 
 ```bash
 cp .env.example .env
 ```
 
-Review [`.env.example`](.env.example) and set `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `CORS_ORIGIN`.
+Open `.env` and set the required values:
 
-#### Optional Local MongoDB via Docker
+| Variable             | What It Does                                              | Local Example / Notes                                                         |
+| -------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `MONGODB_URI`        | Connection string to MongoDB Atlas or local MongoDB       | `mongodb://127.0.0.1:27017/cloudpulse` (local) or `mongodb+srv://...` (Atlas) |
+| `JWT_ACCESS_SECRET`  | Secret key used to sign short-lived access tokens (`15m`) | Replace with a random string (`>= 32` chars in production)                    |
+| `JWT_REFRESH_SECRET` | Separate secret key for refresh tokens (`7d`)             | Must differ from `JWT_ACCESS_SECRET` (`>= 32` chars in production)            |
+| `CORS_ORIGIN`        | Allowed frontend origin(s) for credentialed requests      | `http://localhost:5173`                                                       |
+| `COOKIE_SECURE`      | Require HTTPS for auth cookies                            | `false` for local HTTP, `true` in production HTTPS                            |
+| `COOKIE_SAME_SITE`   | Cross-site cookie policy                                  | `lax` locally, `none` if frontend & backend are on separate HTTPS domains     |
 
-If you are not connecting to MongoDB Atlas during local development:
+**Optional local MongoDB via Docker:** If you are not using MongoDB Atlas locally, start MongoDB 7 with:
 
 ```bash
 docker compose up -d
 ```
 
-### 3. Run Locally
+### 4. Run the Application
 
-Run both the Express backend (`http://localhost:3000`) and Vite frontend (`http://localhost:5173`, proxying `/api` to `http://localhost:3000`) concurrently:
+Start both the Express backend (`http://localhost:3000`) and the React + Vite frontend (`http://localhost:5173`) with one command:
 
 ```bash
 npm run dev
 ```
 
-Or run each workspace individually:
+Once running:
+
+- **Open the app:** `http://localhost:5173`
+- **Check backend health:** `http://localhost:3000/api/health`
+
+Or run each workspace separately:
 
 ```bash
 npm run dev --workspace server
 npm run dev --workspace client
 ```
 
----
+### Troubleshooting Local Setup
 
-## Workspace Scripts
-
-All commands below match the actual scripts defined in [`package.json`](package.json), [`server/package.json`](server/package.json), and [`client/package.json`](client/package.json):
-
-| Command                           | Purpose                                                              |
-| --------------------------------- | -------------------------------------------------------------------- |
-| `npm run dev`                     | Start backend and frontend dev servers concurrently                  |
-| `npm test`                        | Run all server (`vitest run`) and client (`vitest run`) tests        |
-| `npm run test --workspace server` | Run backend unit & integration tests                                 |
-| `npm run test --workspace client` | Run frontend Vitest + React Testing Library tests                    |
-| `npm run lint`                    | Run ESLint across the entire repository                              |
-| `npm run format:check`            | Verify Prettier formatting across the repository                     |
-| `npm run format`                  | Auto-format repository files with Prettier                           |
-| `npm run build`                   | Run server ESM syntax check (`node --check`) and client `vite build` |
+- **Missing env error on startup:** Ensure `.env` exists at the repository root with `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `CORS_ORIGIN=http://localhost:5173`.
+- **MongoDB connection failure:** Verify your Atlas IP allowlist and credentials, or confirm `docker compose up -d` is running when using `mongodb://127.0.0.1:27017/cloudpulse`.
+- **403 CSRF / CORS errors:** Confirm `CORS_ORIGIN` matches `http://localhost:5173`, `COOKIE_SECURE=false`, and `COOKIE_SAME_SITE=lax` for local HTTP development.
 
 ---
 
-## Troubleshooting Local Development
+## Technical Reference
 
-- **Missing or invalid `.env` variables:** Ensure `.env` exists at the repository root (copied from `.env.example`) with `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, and `CORS_ORIGIN=http://localhost:5173`.
-- **MongoDB connection failure (`Failed to connect to MongoDB`):** Verify your MongoDB Atlas IP access list and credentials in `MONGODB_URI`, or start the optional local container with `docker compose up -d` when using `mongodb://127.0.0.1:27017/cloudpulse`.
-- **CORS or CSRF errors in browser:** Confirm `CORS_ORIGIN` includes `http://localhost:5173` and `COOKIE_SECURE=false`, `COOKIE_SAME_SITE=lax` for local HTTP development.
-- **Port already in use (`3000` or `5173`):** Stop any lingering Node/Vite processes or update `PORT` (and `client/vite.config.js` proxy target) accordingly.
+### Technology Stack
+
+| Layer                 | Technology                                                                           | Role in CloudPulse                                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Frontend**          | React 19, Vite, React Router, Axios, Plain Custom CSS                                | Single-page dashboard, protected routes, in-memory token refresh interceptor, native SVG charts, responsive layouts           |
+| **Backend**           | Node.js (ES Modules), Express.js, Zod, `node-cron`                                   | REST APIs, request/env validation, centralized error handling, background health-check scheduling                             |
+| **Database**          | MongoDB Atlas / MongoDB, Mongoose                                                    | Persistent storage for `User`, `Monitor`, `CheckResult` (30-day TTL), `Incident` (partial unique index), and `RefreshSession` |
+| **Security**          | `bcryptjs`, `jsonwebtoken`, `helmet`, `cors`, `express-rate-limit`, Node `net`/`dns` | Password hashing, rotated `HttpOnly` refresh sessions, double-submit CSRF, auth rate limiting, and SSRF protection            |
+| **Testing & Quality** | Vitest, Supertest, `mongodb-memory-server`, React Testing Library, ESLint, Prettier  | Automated unit, integration, and UI workflow tests, plus strict JS/JSX linting and formatting                                 |
+
+### Project Structure
+
+```text
+cloudpulse-monitoring-platform/
+├── client/                  # React + Vite frontend (@cloudpulse/client)
+│   ├── src/
+│   │   ├── components/      # AppLayout, Sidebar, ProtectedRoute, MonitorForm, DeleteMonitorDialog, SVG TrendLineChart
+│   │   ├── context/         # AuthContext (in-memory auth state)
+│   │   ├── hooks/           # useAuth
+│   │   ├── pages/           # Login, Register, Dashboard, Monitors, MonitorForm, MonitorDetail, Incidents, IncidentDetail
+│   │   ├── services/        # apiClient (Axios + 401 refresh) & domain API modules
+│   │   └── utils/           # Date, duration, uptime, and latency formatters
+│   ├── styles/              # Global CSS custom properties & base styles
+│   └── tests/               # Vitest + React Testing Library suites (36 tests)
+├── server/                  # Express + Mongoose backend (@cloudpulse/server)
+│   ├── src/
+│   │   ├── config/          # Constants, Zod env validation, Mongoose connection
+│   │   ├── controllers/     # Thin HTTP handlers
+│   │   ├── jobs/            # node-cron monitor scheduler
+│   │   ├── middleware/      # Auth, CSRF, rate limiting, Zod validation, error & 404 handlers
+│   │   ├── models/          # User, Monitor, CheckResult, Incident, RefreshSession
+│   │   ├── routes/          # /api/health, /api/auth, /api/monitors, /api/dashboard, /api/checks, /api/incidents
+│   │   ├── services/        # Auth, monitor, immediateCheck, checkExecution, incident, analytics, history, dashboard
+│   │   ├── utils/           # ApiError, cookies, jwt, logger, pagination, ssrf/*
+│   │   └── validators/      # Zod schemas
+│   └── tests/               # Unit & Supertest/MongoMemoryServer integration tests (116 tests)
+├── docs/                    # API, Architecture, Security, Screenshots & Audit Reports
+├── .env.example             # Safe environment variable template
+├── docker-compose.yml       # Optional local MongoDB 7 convenience container
+└── package.json             # Root npm workspace scripts
+```
+
+### API, Security & Documentation Index
+
+- **API Reference ([`docs/API.md`](docs/API.md)):** Covers `/api/health`, `/api/auth/*`, `/api/monitors/*`, `/api/dashboard`, `/api/checks`, and `/api/incidents/*`.
+- **Architecture Guide ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)):** Covers request lifecycles, single-flight token refresh, scheduler batching, and MongoDB indexes/TTL.
+- **Security Architecture ([`docs/SECURITY.md`](docs/SECURITY.md)):**
+  - **Authentication & Cookies:** `15m` JWT access tokens in frontend memory; `7d` `HttpOnly` refresh cookie (`cloudpulse_refresh_token`) scoped to `COOKIE_PATH=/api/auth` with SHA-256 server hashing, rotation, and reuse detection; double-submit CSRF cookie (`cloudpulse_csrf_token`) scoped to `Path=/` so the SPA can read it across all frontend routes.
+  - **SSRF Protection:** HTTP/HTTPS-only validation, localhost/metadata/private IPv4 & IPv6 blocking (including IPv4-mapped, IPv4-translated, and NAT64 forms), multi-record DNS validation, IP pinning with preserved `Host`/TLS SNI, manual redirect revalidation (max `2` hops, stripping custom headers cross-origin), `1 MiB` response cap, blocked service ports, and header-injection checks.
+- **Implementation & Audit Logs:** [`docs/implementation-report.md`](docs/implementation-report.md), [`docs/CODE0-ACTIVITY-REPORT.md`](docs/CODE0-ACTIVITY-REPORT.md), and [`docs/ASSESSMENT-COMPLIANCE-REPORT.md`](docs/ASSESSMENT-COMPLIANCE-REPORT.md).
+
+### Workspace Scripts & Verified Test Totals
+
+| Command                           | Purpose                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------- |
+| `npm run dev`                     | Start backend and frontend dev servers concurrently                       |
+| `npm test`                        | Run all server (`116`) and client (`36`) tests (**`152` tests total**)    |
+| `npm run test --workspace server` | Run backend unit & integration tests (`21` files, `116` tests)            |
+| `npm run test --workspace client` | Run frontend Vitest + React Testing Library tests (`8` files, `36` tests) |
+| `npm run lint`                    | Run ESLint across the entire repository                                   |
+| `npm run format:check`            | Verify Prettier formatting across the repository                          |
+| `npm run build`                   | Run server ESM syntax check (`node --check`) and client `vite build`      |
+
+### Known Limitations & Deployment Notes
+
+- **Single-process scheduler & rate limiters:** `node-cron`, `inFlightMonitorChecks` locks, and `express-rate-limit` counters are process-local. Do not run multiple backend replicas against the same database without adding distributed locking/external rate-limit storage.
+- **Free-tier host sleep:** Hosts that sleep idle web services pause `node-cron` checks while asleep.
+- **30-day check history TTL:** `CheckResult` documents expire automatically after `30` days via MongoDB TTL indexing.
+- **Production deployment:** Set `NODE_ENV=production`, `MONGODB_URI`, unique `>=32`-char `JWT_ACCESS_SECRET` & `JWT_REFRESH_SECRET`, explicit `CORS_ORIGIN`, `VITE_API_BASE_URL` for the client build (`client/dist/`), and `COOKIE_SAME_SITE=none` + `COOKIE_SECURE=true` when frontend and backend are hosted on separate HTTPS domains.
 
 ---
 
-## Documentation
+## AI-Assisted Development Experience
 
-- **API Reference:** [`docs/API.md`](docs/API.md) — Implemented endpoints, query/body schemas, response envelopes, pagination, and error formats.
-- **System Architecture:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Request lifecycle, auth refresh flow, scheduler, incident detection/recovery, analytics, and MongoDB indexes/TTL.
-- **Security Architecture:** [`docs/SECURITY.md`](docs/SECURITY.md) — Authentication, CSRF, SSRF protection pipeline, rate limiting, and residual risks.
-- **Implementation Log:** [`docs/implementation-report.md`](docs/implementation-report.md) — Task-by-task implementation record, test counts, and verification outcomes.
-
----
-
-## Deployment & Operational Notes
-
-1. **MongoDB Atlas:** Provision an Atlas cluster, create a least-privilege database user, configure network access, and set `MONGODB_URI` (`mongodb+srv://...`).
-2. **Backend Service:**
-   - Set `NODE_ENV=production`, `PORT`, `MONGODB_URI`, strong unique `JWT_ACCESS_SECRET` & `JWT_REFRESH_SECRET` (minimum `32` characters, non-placeholder), and explicit `CORS_ORIGIN` (comma-separated allowlist, never `*`).
-   - Start command: `npm start --workspace server` (`node src/server.js`).
-3. **Frontend Static Build:**
-   - Set `VITE_API_BASE_URL` to your deployed backend API URL (e.g., `https://api.yourdomain.com/api`; defaults to `/api` for same-origin/proxy setups).
-   - Build command: `npm run build --workspace client` (outputs static assets to `client/dist/`).
-4. **Cross-Origin Cookies & HTTPS:**
-   - When frontend and backend are hosted on separate domains, HTTPS is mandatory: set `COOKIE_SAME_SITE=none` and `COOKIE_SECURE=true`.
-   - `COOKIE_PATH` defaults to `/api/auth` so refresh/CSRF cookies are scoped to auth routes.
-5. **Operational Limitations:**
-   - **Single-process scheduler:** `node-cron` and `inFlightMonitorChecks` locks are process-local. Do not run multiple backend replicas simultaneously against the same database without adding distributed locking/leader election, or duplicate checks will occur.
-   - **Sleeping/free-tier hosting:** Free-tier hosts that sleep idle web services will pause `node-cron` scheduled checks while asleep.
-   - **30-day check history TTL:** `CheckResult` documents expire automatically after `30` days (`2,592,000` seconds) via MongoDB TTL indexing.
-
----
-
-## Known Limitations & V1 / V2 Scope
-
-- **V1 Implemented Scope:** Auth + refresh rotation, monitor CRUD + immediate check, SSRF-safe HTTP/HTTPS checks, `node-cron` scheduler, 2-failure incident creation & auto-resolution, dashboard analytics/SVG charts, and paginated check/incident histories.
-- **V2 / Deferred:** Email/webhook alerting, multi-instance distributed scheduler locks, real-time WebSocket updates, and long-term check-result rollups beyond 30 days.
-
----
-
-## Screenshots & Demo
-
-- **Status:** Live deployment URLs and UI screenshots are **pending** (not yet captured or deployed in V1). No fabricated screenshots or placeholder demo URLs are included.
-
----
-
-## AI-Assisted Development & Verification Summary
-
-- **Code0:** Used for initial project planning, generating and tracking the approved V1 task plan (`.code0/tasks/6b2b9e499fdaa47ee654b2b5.md`, Plan ID `6b2b9e499fdaa47ee654b2b5`), and establishing the initial branch/repository scaffold.
-- **Antigravity:** Implemented Tasks 1–18 incrementally from the approved plan, authored backend/frontend code, wrote unit and integration tests, updated `docs/implementation-report.md`, and executed local verification suites.
-- **Independent Verification:** Every implemented task was verified locally via `npm test` (`111` server unit/integration tests backed by `mongodb-memory-server` + `34` client Vitest/RTL tests), `npm run lint`, `npm run format:check`, and `npm run build`. Live external network targets and live browser visual sessions were not executed in automated CI/unit runs.
-- **Developer Understanding of Architecture:** CloudPulse separates thin Express controllers from domain services (`auth`, `monitor`, `checkExecution`, `incident`, `analytics`, `history`, `dashboard`), isolates all monitor probes behind the `ssrf` module (URL syntax, DNS resolution, IP pinning, manual redirect revalidation), keeps JWT access tokens strictly in frontend memory with single-flight `401` refresh over `HttpOnly` cookies, and relies on MongoDB's partial unique index (`status: 'OPEN'`) to guarantee at most one active incident per monitor.
+- **Code0 (Planning & Task Structuring — 2 Verified Activities):**
+  1. **CloudPulse V1 Architecture & Implementation Plan:** Authored the 260-line technical plan (`Plan ID: 6b2b9e499fdaa47ee654b2b5`) defining the strict JavaScript MERN stack, Mongoose schemas, JWT/cookie rotation, SSRF DNS/IP-pinning and redirect rules, 2-failure incident lifecycle, and `node-cron` scheduler.
+  2. **19-Task Repository Checklist:** Generated [`.code0/tasks/6b2b9e499fdaa47ee654b2b5.md`](.code0/tasks/6b2b9e499fdaa47ee654b2b5.md) to track all 19 V1 implementation tasks inside the repository.
+  - _Attribution & Limitation:_ Because Code0 usage limits were exhausted after planning and checklist setup, only **2** genuine Code0 activities are evidenced (the 3–5 Code0 activity target is not fully evidenced without misattributing subsequent work). See [`docs/CODE0-ACTIVITY-REPORT.md`](docs/CODE0-ACTIVITY-REPORT.md) for full details.
+- **Antigravity (Implementation, Testing & Security Audits):** Implemented Tasks 1–19, authored backend/frontend code and tests, conducted the authentication/session and SSRF security reviews, fixed the CSRF cookie `Path=/` and mobile topbar breadcrumb issues, added SSRF regression tests, and captured the live browser screenshots.
+- **Independent Verification & Understanding:** Verified locally via `npm test` (**`152` tests**: `116` server + `36` client), `npm run lint`, `npm run format:check`, and `npm run build`. All core flows — thin controllers, service-layer ownership checks, in-memory JWT + rotated `HttpOnly` refresh sessions, SSRF DNS/IP pinning, and MongoDB partial unique index incident guarantees — have been independently inspected and validated.

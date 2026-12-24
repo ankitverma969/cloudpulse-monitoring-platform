@@ -114,6 +114,31 @@ describe('SSRF IP Classifier', () => {
       expect(isBlockedIp(ip)).toBe(true);
     }
   });
+
+  it('detects and blocks embedded private IPv4 in IPv4-translated (::ffff:0:0:0/96) and NAT64 (64:ff9b::/96) IPv6 addresses', () => {
+    const blockedTranslated = [
+      '::ffff:0:127.0.0.1',
+      '::ffff:0:10.0.0.1',
+      '::ffff:0:169.254.169.254',
+      '::ffff:0:192.168.1.1'
+    ];
+    for (const ip of blockedTranslated) {
+      expect(isBlockedIp(ip)).toBe(true);
+    }
+    expect(isBlockedIp('::ffff:0:93.184.216.34')).toBe(false);
+
+    const blockedNat64 = [
+      '64:ff9b::127.0.0.1',
+      '64:ff9b::7f00:1',
+      '64:ff9b::10.0.0.1',
+      '64:ff9b::169.254.169.254',
+      '64:ff9b::192.168.1.1'
+    ];
+    for (const ip of blockedNat64) {
+      expect(isBlockedIp(ip)).toBe(true);
+    }
+    expect(isBlockedIp('64:ff9b::93.184.216.34')).toBe(false);
+  });
 });
 
 describe('SSRF URL, Hostname & Header Validation', () => {
@@ -461,5 +486,107 @@ describe('SSRF Safe HTTP Client Execution', () => {
     ).rejects.toMatchObject({
       category: CHECK_ERROR_CATEGORIES.RESPONSE_TOO_LARGE
     });
+  });
+
+  it('strips custom request headers on cross-origin redirects', async () => {
+    const publicLookup = vi.fn(async () => [{ address: '93.184.216.34', family: 4 }]);
+
+    const httpsTransport = createMockTransport(({ options, responseCb }) => {
+      if (options.hostname === 'origin-a.example.com') {
+        responseCb(createMockResponse(302, { location: 'https://origin-b.example.com/health' }));
+        return;
+      }
+      const res = createMockResponse(200, {}, ['ok']);
+      responseCb(res);
+      res.emitChunks();
+    });
+
+    const result = await executeSafeHttpRequest({
+      url: 'https://origin-a.example.com/start',
+      headers: { 'X-Custom-Key': 'sensitive-value', 'X-Trace-Id': 'trace-1' },
+      lookup: publicLookup,
+      httpsTransport
+    });
+
+    expect(result.statusCode).toBe(200);
+    expect(result.redirectCount).toBe(1);
+    expect(httpsTransport.calls).toHaveLength(2);
+    expect(httpsTransport.calls[0].headers['X-Custom-Key']).toBe('sensitive-value');
+    expect(httpsTransport.calls[0].headers['X-Trace-Id']).toBe('trace-1');
+    expect(httpsTransport.calls[1].headers['X-Custom-Key']).toBeUndefined();
+    expect(httpsTransport.calls[1].headers['X-Trace-Id']).toBeUndefined();
+  });
+
+  it('downgrades POST requests to GET and drops body on 301 and 302 redirects', async () => {
+    const publicLookup = vi.fn(async () => [{ address: '93.184.216.34', family: 4 }]);
+
+    for (const redirectCode of [301, 302]) {
+      const requests = [];
+      const httpsTransport = createMockTransport(({ options, req, responseCb }) => {
+        requests.push({
+          method: options.method,
+          headers: options.headers,
+          chunks: req.writtenChunks
+        });
+        if (options.path === '/submit') {
+          responseCb(createMockResponse(redirectCode, { location: '/result' }));
+          return;
+        }
+        const res = createMockResponse(200, {}, ['done']);
+        responseCb(res);
+        res.emitChunks();
+      });
+
+      const result = await executeSafeHttpRequest({
+        url: 'https://example.com/submit',
+        method: 'POST',
+        body: '{"check":true}',
+        lookup: publicLookup,
+        httpsTransport
+      });
+
+      expect(result.statusCode).toBe(200);
+      expect(requests).toHaveLength(2);
+      expect(requests[0].method).toBe('POST');
+      expect(requests[0].chunks).toHaveLength(1);
+      expect(requests[1].method).toBe('GET');
+      expect(requests[1].chunks).toHaveLength(0);
+      expect(requests[1].headers['Content-Length']).toBeUndefined();
+    }
+  });
+
+  it('enforces the combined request deadline across slow DNS and multiple redirect hops', async () => {
+    vi.useFakeTimers();
+    try {
+      const slowLookup = vi.fn(
+        () =>
+          new Promise((resolve) => {
+            setTimeout(() => resolve([{ address: '93.184.216.34', family: 4 }]), 60);
+          })
+      );
+
+      const httpsTransport = createMockTransport(({ responseCb }) => {
+        responseCb(createMockResponse(302, { location: '/hop-2' }));
+      });
+
+      const promise = executeSafeHttpRequest({
+        url: 'https://slow-chain.example.com/hop-1',
+        timeoutMs: 100,
+        dnsTimeoutMs: 5000,
+        lookup: slowLookup,
+        httpsTransport
+      });
+
+      const assertion = expect(promise).rejects.toMatchObject({
+        category: CHECK_ERROR_CATEGORIES.TIMEOUT
+      });
+
+      await vi.advanceTimersByTimeAsync(150);
+      await assertion;
+      expect(slowLookup).toHaveBeenCalledTimes(2);
+      expect(httpsTransport.calls).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -99,6 +99,8 @@ describe('Auth API Integration (MongoDB-backed)', () => {
       expect(refreshCookie.attributes).toContain('path=/api/auth');
       expect(csrfCookie).toBeDefined();
       expect(csrfCookie.attributes).not.toContain('httponly');
+      expect(csrfCookie.attributes).toContain('samesite=lax');
+      expect(csrfCookie.attributes).toContain('path=/');
 
       const dbUser = await User.findOne({ email: 'alice@example.com' }).select('+passwordHash');
       expect(dbUser).not.toBeNull();
@@ -351,7 +353,11 @@ describe('Auth API Integration (MongoDB-backed)', () => {
 
       const clearedCookies = parseSetCookies(logoutRes.headers['set-cookie']);
       expect(clearedCookies[REFRESH_COOKIE_NAME].value).toBe('');
+      expect(clearedCookies[REFRESH_COOKIE_NAME].attributes).toContain('httponly');
+      expect(clearedCookies[REFRESH_COOKIE_NAME].attributes).toContain('path=/api/auth');
       expect(clearedCookies[CSRF_COOKIE_NAME].value).toBe('');
+      expect(clearedCookies[CSRF_COOKIE_NAME].attributes).not.toContain('httponly');
+      expect(clearedCookies[CSRF_COOKIE_NAME].attributes).toContain('path=/');
 
       const dbSession = await RefreshSession.findOne({ tokenHash: hashToken(rawRefresh) });
       expect(dbSession.revokedAt).not.toBeNull();
@@ -423,6 +429,11 @@ describe('Auth API Integration (MongoDB-backed)', () => {
       expect(cookies[REFRESH_COOKIE_NAME].attributes).toContain('httponly');
       expect(cookies[REFRESH_COOKIE_NAME].attributes).toContain('secure');
       expect(cookies[REFRESH_COOKIE_NAME].attributes).toContain('samesite=none');
+      expect(cookies[REFRESH_COOKIE_NAME].attributes).toContain('path=/api/auth');
+      expect(cookies[CSRF_COOKIE_NAME].attributes).not.toContain('httponly');
+      expect(cookies[CSRF_COOKIE_NAME].attributes).toContain('secure');
+      expect(cookies[CSRF_COOKIE_NAME].attributes).toContain('samesite=none');
+      expect(cookies[CSRF_COOKIE_NAME].attributes).toContain('path=/');
     });
   });
 

@@ -259,9 +259,11 @@ cloudpulse-monitoring-platform/
 
 ## AI-Assisted Development Experience
 
-- **Code0 (Planning & Task Structuring — 2 Verified Activities):**
-  1. **CloudPulse V1 Architecture & Implementation Plan:** Authored the 260-line technical plan (`Plan ID: 6b2b9e499fdaa47ee654b2b5`) defining the strict JavaScript MERN stack, Mongoose schemas, JWT/cookie rotation, SSRF DNS/IP-pinning and redirect rules, 2-failure incident lifecycle, and `node-cron` scheduler.
-  2. **19-Task Repository Checklist:** Generated [`.code0/tasks/6b2b9e499fdaa47ee654b2b5.md`](.code0/tasks/6b2b9e499fdaa47ee654b2b5.md) to track all 19 V1 implementation tasks inside the repository.
-  - _Attribution & Limitation:_ Because Code0 usage limits were exhausted after planning and checklist setup, only **2** genuine Code0 activities are evidenced (the 3–5 Code0 activity target is not fully evidenced without misattributing subsequent work). See [`docs/CODE0-ACTIVITY-REPORT.md`](docs/CODE0-ACTIVITY-REPORT.md) for full details.
-- **Antigravity (Implementation, Testing & Security Audits):** Implemented Tasks 1–19, authored backend/frontend code and tests, conducted the authentication/session and SSRF security reviews, fixed the CSRF cookie `Path=/` and mobile topbar breadcrumb issues, added SSRF regression tests, and captured the live browser screenshots.
+- **Code0 (`frigga.code0-2.3.7` — 4 Verified Activities):**
+  1. **V1 Architecture & 19-Task Plan:** Analyzed the initial repository stub, refined strict JS-only MERN/SSRF/auth constraints, and authored the 260-line V1 plan (`Plan ID: 6b2b9e499fdaa47ee654b2b5`) and [`.code0/tasks/6b2b9e499fdaa47ee654b2b5.md`](.code0/tasks/6b2b9e499fdaa47ee654b2b5.md).
+  2. **Phase 1 Root Workspace Scaffolding & Lint Diagnosis:** Executed initial root workspace setup (task `b22b6198`: `package.json`, ESLint/Prettier config, `.env.example`) and initial `npm run lint` diagnostics.
+  3. **Read-Only Git Branch Audit & Safe Transition Plan:** Inspected `a44ccb2` vs `main` (`794b0db`) vs `origin/main` (`5705ade`) to prevent overwriting `main` commits before starting UI/UX work.
+  4. **Frontend UI/UX & Accessibility Polish (`code0/ui-ux-work`):** Enhanced `AppLayout`, `Sidebar`, and `focus-visible` accessibility styles prior to hitting Code0 usage limits.
+  - Full artifact paths and session log references are documented in [`docs/CODE0-ACTIVITY-REPORT.md`](docs/CODE0-ACTIVITY-REPORT.md).
+- **Antigravity (Implementation, Testing, Security Audits & QA):** Implemented Tasks 2–19, authored backend/frontend modules and test suites, completed UI/UX formatting and mobile fixes, conducted authentication/session and SSRF security reviews (fixing the CSRF cookie `Path=/` scope and adding regression tests), captured live screenshots, and ran the 15-minute live runtime QA.
 - **Independent Verification & Understanding:** Verified locally via `npm test` (**`153` tests**: `117` server + `36` client), `npm run lint`, `npm run format:check`, and `npm run build`. All core flows — thin controllers, service-layer ownership checks, in-memory JWT + rotated `HttpOnly` refresh sessions, SSRF DNS/IP pinning, and MongoDB partial unique index incident guarantees — have been independently inspected and validated.

@@ -220,7 +220,7 @@ cloudpulse-monitoring-platform/
 │   │   ├── services/        # Auth, monitor, immediateCheck, checkExecution, incident, analytics, history, dashboard
 │   │   ├── utils/           # ApiError, cookies, jwt, logger, pagination, ssrf/*
 │   │   └── validators/      # Zod schemas
-│   └── tests/               # Unit & Supertest/MongoMemoryServer integration tests (116 tests)
+│   └── tests/               # Unit & Supertest/MongoMemoryServer integration tests (117 tests)
 ├── docs/                    # API, Architecture, Security, Screenshots & Audit Reports
 ├── .env.example             # Safe environment variable template
 ├── docker-compose.yml       # Optional local MongoDB 7 convenience container
@@ -234,15 +234,15 @@ cloudpulse-monitoring-platform/
 - **Security Architecture ([`docs/SECURITY.md`](docs/SECURITY.md)):**
   - **Authentication & Cookies:** `15m` JWT access tokens in frontend memory; `7d` `HttpOnly` refresh cookie (`cloudpulse_refresh_token`) scoped to `COOKIE_PATH=/api/auth` with SHA-256 server hashing, rotation, and reuse detection; double-submit CSRF cookie (`cloudpulse_csrf_token`) scoped to `Path=/` so the SPA can read it across all frontend routes.
   - **SSRF Protection:** HTTP/HTTPS-only validation, localhost/metadata/private IPv4 & IPv6 blocking (including IPv4-mapped, IPv4-translated, and NAT64 forms), multi-record DNS validation, IP pinning with preserved `Host`/TLS SNI, manual redirect revalidation (max `2` hops, stripping custom headers cross-origin), `1 MiB` response cap, blocked service ports, and header-injection checks.
-- **Implementation & Audit Logs:** [`docs/implementation-report.md`](docs/implementation-report.md), [`docs/CODE0-ACTIVITY-REPORT.md`](docs/CODE0-ACTIVITY-REPORT.md), and [`docs/ASSESSMENT-COMPLIANCE-REPORT.md`](docs/ASSESSMENT-COMPLIANCE-REPORT.md).
+- **Implementation & Audit Logs:** [`docs/implementation-report.md`](docs/implementation-report.md), [`docs/CODE0-ACTIVITY-REPORT.md`](docs/CODE0-ACTIVITY-REPORT.md), [`docs/ASSESSMENT-COMPLIANCE-REPORT.md`](docs/ASSESSMENT-COMPLIANCE-REPORT.md), [`docs/FINAL-ASSESSMENT-CHECKLIST.md`](docs/FINAL-ASSESSMENT-CHECKLIST.md), [`docs/API-ENDPOINT-INVENTORY.md`](docs/API-ENDPOINT-INVENTORY.md), [`docs/API-QA-REPORT.md`](docs/API-QA-REPORT.md), and [`docs/15-MINUTE-RUNTIME-REPORT.md`](docs/15-MINUTE-RUNTIME-REPORT.md).
 
 ### Workspace Scripts & Verified Test Totals
 
 | Command                           | Purpose                                                                   |
 | --------------------------------- | ------------------------------------------------------------------------- |
 | `npm run dev`                     | Start backend and frontend dev servers concurrently                       |
-| `npm test`                        | Run all server (`116`) and client (`36`) tests (**`152` tests total**)    |
-| `npm run test --workspace server` | Run backend unit & integration tests (`21` files, `116` tests)            |
+| `npm test`                        | Run all server (`117`) and client (`36`) tests (**`153` tests total**)    |
+| `npm run test --workspace server` | Run backend unit & integration tests (`21` files, `117` tests)            |
 | `npm run test --workspace client` | Run frontend Vitest + React Testing Library tests (`8` files, `36` tests) |
 | `npm run lint`                    | Run ESLint across the entire repository                                   |
 | `npm run format:check`            | Verify Prettier formatting across the repository                          |
@@ -264,4 +264,4 @@ cloudpulse-monitoring-platform/
   2. **19-Task Repository Checklist:** Generated [`.code0/tasks/6b2b9e499fdaa47ee654b2b5.md`](.code0/tasks/6b2b9e499fdaa47ee654b2b5.md) to track all 19 V1 implementation tasks inside the repository.
   - _Attribution & Limitation:_ Because Code0 usage limits were exhausted after planning and checklist setup, only **2** genuine Code0 activities are evidenced (the 3–5 Code0 activity target is not fully evidenced without misattributing subsequent work). See [`docs/CODE0-ACTIVITY-REPORT.md`](docs/CODE0-ACTIVITY-REPORT.md) for full details.
 - **Antigravity (Implementation, Testing & Security Audits):** Implemented Tasks 1–19, authored backend/frontend code and tests, conducted the authentication/session and SSRF security reviews, fixed the CSRF cookie `Path=/` and mobile topbar breadcrumb issues, added SSRF regression tests, and captured the live browser screenshots.
-- **Independent Verification & Understanding:** Verified locally via `npm test` (**`152` tests**: `116` server + `36` client), `npm run lint`, `npm run format:check`, and `npm run build`. All core flows — thin controllers, service-layer ownership checks, in-memory JWT + rotated `HttpOnly` refresh sessions, SSRF DNS/IP pinning, and MongoDB partial unique index incident guarantees — have been independently inspected and validated.
+- **Independent Verification & Understanding:** Verified locally via `npm test` (**`153` tests**: `117` server + `36` client), `npm run lint`, `npm run format:check`, and `npm run build`. All core flows — thin controllers, service-layer ownership checks, in-memory JWT + rotated `HttpOnly` refresh sessions, SSRF DNS/IP pinning, and MongoDB partial unique index incident guarantees — have been independently inspected and validated.

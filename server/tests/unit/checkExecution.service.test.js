@@ -267,4 +267,56 @@ describe('checkExecution.service', () => {
     createSpy.mockRestore();
     expect(isMonitorCheckInFlight(monitor._id)).toBe(false);
   });
+
+  it('transmits POST method, custom headers, and JSON body for 201 checks and maps slow POST timeouts to DOWN', async () => {
+    const postMonitor = await createMonitorDoc({
+      name: 'POST Payload Monitor',
+      url: 'https://api.example.com/posts',
+      method: 'POST',
+      headers: new Map([['X-CloudPulse-Check', 'qa-15m']]),
+      body: '{"title":"cloudpulse","body":"heartbeat","userId":1}',
+      expectedStatusCodes: [201],
+      timeoutMs: 1000
+    });
+
+    const slowPostTransport = createControlledTransport(() => {
+      // Intentionally stall to reproduce >timeoutMs slow POST response
+    });
+
+    const timeoutRes = await executeMonitorCheck(postMonitor._id, {
+      httpClientOptions: { lookup: publicLookup, httpsTransport: slowPostTransport }
+    });
+    expect(timeoutRes.executed).toBe(true);
+    expect(timeoutRes.checkResult.status).toBe('DOWN');
+    expect(timeoutRes.checkResult.statusCode).toBeNull();
+    expect(timeoutRes.checkResult.errorCategory).toBe('TIMEOUT');
+    expect(timeoutRes.monitor.consecutiveFailures).toBe(1);
+
+    const captured = [];
+    const okPostTransport = createControlledTransport(({ options, req, responseCb }) => {
+      captured.push({
+        method: options.method,
+        headers: options.headers,
+        body: Buffer.concat(req.write.mock.calls.map(([chunk]) => Buffer.from(chunk))).toString(
+          'utf8'
+        )
+      });
+      emitHttpResponse(responseCb, 201);
+    });
+
+    const okRes = await executeMonitorCheck(postMonitor._id, {
+      httpClientOptions: { lookup: publicLookup, httpsTransport: okPostTransport }
+    });
+    expect(okRes.executed).toBe(true);
+    expect(okRes.checkResult.status).toBe('UP');
+    expect(okRes.checkResult.statusCode).toBe(201);
+    expect(okRes.monitor.consecutiveFailures).toBe(0);
+    expect(captured).toHaveLength(1);
+    expect(captured[0].method).toBe('POST');
+    expect(captured[0].headers['X-CloudPulse-Check']).toBe('qa-15m');
+    expect(captured[0].headers['Content-Length']).toBe(
+      String(Buffer.byteLength('{"title":"cloudpulse","body":"heartbeat","userId":1}'))
+    );
+    expect(captured[0].body).toBe('{"title":"cloudpulse","body":"heartbeat","userId":1}');
+  });
 });

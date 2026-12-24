@@ -135,6 +135,7 @@ All commands below match the actual scripts defined in [`package.json`](package.
 - **System Architecture:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Request lifecycle, auth refresh flow, scheduler, incident detection/recovery, analytics, and MongoDB indexes/TTL.
 - **Security Architecture:** [`docs/SECURITY.md`](docs/SECURITY.md) — Authentication, CSRF, SSRF protection pipeline, rate limiting, and residual risks.
 - **Implementation Log:** [`docs/implementation-report.md`](docs/implementation-report.md) — Task-by-task implementation record, test counts, and verification outcomes.
+- **Code0 Activity Evidence:** [`docs/CODE0-ACTIVITY-REPORT.md`](docs/CODE0-ACTIVITY-REPORT.md) — Verified Code0 planning/checklist attribution and limitations.
 
 ---
 
@@ -149,7 +150,7 @@ All commands below match the actual scripts defined in [`package.json`](package.
    - Build command: `npm run build --workspace client` (outputs static assets to `client/dist/`).
 4. **Cross-Origin Cookies & HTTPS:**
    - When frontend and backend are hosted on separate domains, HTTPS is mandatory: set `COOKIE_SAME_SITE=none` and `COOKIE_SECURE=true`.
-   - `COOKIE_PATH` defaults to `/api/auth` so refresh/CSRF cookies are scoped to auth routes.
+   - `COOKIE_PATH` defaults to `/api/auth` for the `HttpOnly` refresh cookie (`cloudpulse_refresh_token`), while the double-submit CSRF cookie (`cloudpulse_csrf_token`) uses `Path=/` so the SPA can read it across all frontend routes.
 5. **Operational Limitations:**
    - **Single-process scheduler:** `node-cron` and `inFlightMonitorChecks` locks are process-local. Do not run multiple backend replicas simultaneously against the same database without adding distributed locking/leader election, or duplicate checks will occur.
    - **Sleeping/free-tier hosting:** Free-tier hosts that sleep idle web services will pause `node-cron` scheduled checks while asleep.
@@ -180,7 +181,10 @@ Genuine screenshots captured from the live local Vite + Express + MongoDB applic
 
 ## AI-Assisted Development & Verification Summary
 
-- **Code0:** Used for initial project planning, generating and tracking the approved V1 task plan (`.code0/tasks/6b2b9e499fdaa47ee654b2b5.md`, Plan ID `6b2b9e499fdaa47ee654b2b5`), and establishing the initial branch/repository scaffold.
-- **Antigravity:** Implemented Tasks 1–18 incrementally from the approved plan, authored backend/frontend code, wrote unit and integration tests, updated `docs/implementation-report.md`, and executed local verification suites.
-- **Independent Verification:** Every implemented task was verified locally via `npm test` (`111` server unit/integration tests backed by `mongodb-memory-server` + `34` client Vitest/RTL tests), `npm run lint`, `npm run format:check`, and `npm run build`. Live external network targets and live browser visual sessions were not executed in automated CI/unit runs.
+- **Code0 (Planning & Task Structuring — 2 Verified Activities):**
+  1. **V1 Architecture & Implementation Plan:** Authored the 260-line technical plan (`Plan ID: 6b2b9e499fdaa47ee654b2b5`) defining the strict JavaScript MERN stack, Mongoose schemas, JWT/cookie rotation, SSRF DNS/IP-pinning and redirect rules, 2-failure incident lifecycle, and `node-cron` scheduler.
+  2. **19-Task Repository Checklist:** Generated [`.code0/tasks/6b2b9e499fdaa47ee654b2b5.md`](.code0/tasks/6b2b9e499fdaa47ee654b2b5.md) to track all 19 V1 implementation tasks in the repository.
+  - Because Code0 usage limits were exhausted after planning/checklist setup, only **2** genuine Code0 activities are evidenced (see [`docs/CODE0-ACTIVITY-REPORT.md`](docs/CODE0-ACTIVITY-REPORT.md) for full attribution and limitations).
+- **Antigravity (Implementation, Testing & Security Audits):** Implemented Tasks 1–19, authored backend/frontend code and tests, conducted independent authentication/session and SSRF security audits, resolved the CSRF cookie `Path=/` and mobile topbar layout issues, and captured live browser screenshots.
+- **Independent Verification:** Verified locally via `npm test` (`152` tests total: `116` server unit/integration tests across `21` files backed by `mongodb-memory-server` + `36` client Vitest/RTL tests across `8` files), `npm run lint`, `npm run format:check`, and `npm run build`.
 - **Developer Understanding of Architecture:** CloudPulse separates thin Express controllers from domain services (`auth`, `monitor`, `checkExecution`, `incident`, `analytics`, `history`, `dashboard`), isolates all monitor probes behind the `ssrf` module (URL syntax, DNS resolution, IP pinning, manual redirect revalidation), keeps JWT access tokens strictly in frontend memory with single-flight `401` refresh over `HttpOnly` cookies, and relies on MongoDB's partial unique index (`status: 'OPEN'`) to guarantee at most one active incident per monitor.

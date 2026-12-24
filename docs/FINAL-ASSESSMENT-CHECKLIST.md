@@ -1,7 +1,7 @@
 # CloudPulse — Final Frigga Cloud Assessment Checklist
 
 **Repository:** `https://github.com/ankitverma969/cloudpulse-monitoring-platform`
-**Candidate Branch:** `code0/qa/api-endpoint-15min-validation` (merging into `main`)
+**Branch:** `main` (merged from `code0/ui-ux-work` and `code0/qa/api-endpoint-15min-validation`; synchronized with `origin/main`)
 **Audit Date:** 2026-12-24
 
 ---

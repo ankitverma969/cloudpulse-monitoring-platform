@@ -11,7 +11,7 @@
 
 - **API & Database QA Suite (`run_api_qa.mjs`):** **`47 / 47` checks passed (`0` failed)** against real `createApp()` + `MongoMemoryServer` (`8.0.17`) + controlled local HTTP target server (DNS/loopback transport mocked only to route `qa-target.example.com` to the controlled local target while keeping real SSRF URL/IP/DNS-rebinding blocks active).
 - **Frontend E2E Browser QA (`qa_frontend_e2e.mjs`):** **`15 / 15` checks passed (`0` failed)** in headless Chrome against Vite (`127.0.0.1:5174`) + isolated Express API (`127.0.0.1:3100`), with **`0` console errors** and **`0` HTTP 5xx responses**.
-- **Existing Automated Regression Suite (`npm test`, `lint`, `format:check`, `build`):** Verified **`152 / 152` tests passing** (`116` server + `36` client).
+- **Existing Automated Regression Suite (`npm test`, `lint`, `format:check`, `build`):** Verified **`152 / 152` tests passing** (`116` server + `36` client) at the initial QA baseline, expanded to **`153 / 153` tests passing** (`117` server + `36` client) after adding the `POST` payload/timeout regression test in Section 6.
 
 ---
 

@@ -1022,3 +1022,37 @@
 - `npm run lint`: **Passed**.
 - `npm run format:check`: **Passed**.
 - `npm run build`: **Passed** (server ESM syntax checks + client `vite build`).
+
+---
+
+## Final UI/UX Polish, Browser Verification & Assignment Readiness (`code0/ui-ux-work`)
+
+### 1. Formatting & Line-Ending Standardization
+
+- Added `.gitattributes` (`* text=auto eol=lf`) and `.editorconfig` (`end_of_line = lf`, `indent_style = space`, `indent_size = 2`) to eliminate Windows CRLF/LF Prettier mismatches.
+- Ran `npm run format` across the workspace; `npm run lint` and `npm run format:check` both pass cleanly without disabling any ESLint or Prettier rules.
+
+### 2. UI/UX Completion & Mobile Fix
+
+- Completed the redesigned CloudPulse UI across `AppLayout`, `Sidebar`, `DashboardPage`, `TrendLineChart`, `MonitorsPage`, `MonitorForm`, `MonitorDetailPage`, `IncidentsPage`, `LoginPage`, `RegisterPage`, and `global.css` using custom CSS variables and responsive layouts.
+- Fixed a mobile topbar breadcrumb overlap on 3-segment routes (`/monitors/:id` at `390x844`) in `client/src/components/layout/AppLayout.css` by keeping parent breadcrumb items `flex-shrink: 0` and truncating only `.topbar-crumb-item:last-child`.
+
+### 3. Live Browser Visual Verification & Screenshots
+
+- Verified live rendering in headless Chrome against the local Express + MongoDB + Vite dev servers across **desktop (`1280x800`)**, **tablet (`768x1024`)**, and **mobile (`390x844`)** viewports with zero horizontal overflow (`scrollWidth <= innerWidth` on all 21 captures).
+- Saved genuine screenshots in `docs/screenshots/`:
+  - `dashboard-{desktop,tablet,mobile}.png`
+  - `monitors-{desktop,tablet,mobile}.png`
+  - `monitor-create-{desktop,tablet,mobile}.png`
+  - `monitor-detail-{desktop,tablet,mobile}.png`
+  - `incidents-{desktop,tablet,mobile}.png`
+  - `login-{desktop,tablet,mobile}.png`
+  - `register-{desktop,tablet,mobile}.png`
+- Linked screenshots in `README.md`.
+
+### 4. Final Verification Results
+
+- `npm run lint`: **Passed** (0 errors)
+- `npm run format:check`: **Passed**
+- `npm test`: **Passed** (`21` server files / `112` tests + `8` client files / `36` tests = `148` tests passed)
+- `npm run build`: **Passed** (server ESM syntax checks + client `vite build`)

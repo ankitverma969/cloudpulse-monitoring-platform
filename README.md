@@ -166,7 +166,15 @@ All commands below match the actual scripts defined in [`package.json`](package.
 
 ## Screenshots & Demo
 
-- **Status:** Live deployment URLs and UI screenshots are **pending** (not yet captured or deployed in V1). No fabricated screenshots or placeholder demo URLs are included.
+Genuine screenshots captured from the live local Vite + Express + MongoDB application (`docs/screenshots/`):
+
+- **Monitoring Dashboard (Desktop):** ![CloudPulse Dashboard](docs/screenshots/dashboard-desktop.png)
+- **Monitors List (Desktop):** ![CloudPulse Monitors](docs/screenshots/monitors-desktop.png)
+- **Monitor Detail & Check History (Desktop):** ![CloudPulse Monitor Detail](docs/screenshots/monitor-detail-desktop.png)
+- **Create Monitor (Desktop):** ![CloudPulse Create Monitor](docs/screenshots/monitor-create-desktop.png)
+- **Incidents (Desktop):** ![CloudPulse Incidents](docs/screenshots/incidents-desktop.png)
+- **Sign In (Desktop):** ![CloudPulse Login](docs/screenshots/login-desktop.png)
+- **Mobile Responsive Views:** [Dashboard Mobile](docs/screenshots/dashboard-mobile.png), [Monitors Mobile](docs/screenshots/monitors-mobile.png), [Monitor Detail Mobile](docs/screenshots/monitor-detail-mobile.png)
 
 ---
 
